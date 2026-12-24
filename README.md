@@ -1,7 +1,11 @@
 # quizmaster_platform
 A Quizmaster platform for the holidays
 
+**Play:** https://www.kithminrw.com/quizmaster_platform/
+
 `index.html` is the quizmaster dashboard for Christmas Star Trivia. It is one self-contained file: open it in any browser, with no build step or server.
+
+GitHub Pages serves the `main` branch as it is, so a push to `main` updates the live page. `.nojekyll` tells Pages to skip its build step.
 
 ## Rules
 - The bowl holds 12 red, 8 gold, 5 silver, 4 blue, 6 green and 8 white stars.
@@ -11,5 +15,6 @@ A Quizmaster platform for the holidays
 
 ## Good to know
 - The game saves in the browser, so it stays on one browser on one device.
+- A game started from a downloaded copy does not carry over to the live page.
 - Star counts, timer length and the slide deck link are in `CONFIG`, and the questions are in `QUESTIONS`, both in the last `<script>`.
 - Editing a question in the page does not change the Google Slides deck.
