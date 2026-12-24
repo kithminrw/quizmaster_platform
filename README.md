@@ -9,7 +9,7 @@ A push to `main` updates the live page: `.github/workflows/pages.yml` publishes 
 
 ## Rules
 - The bowl holds 12 red, 8 gold, 5 silver, 4 blue, 6 green and 8 white stars.
-- A team picks any 3 stars, and the trio decides the question. Every trio has 3 questions, 168 in all. Three the same is easiest, two the same is harder, all different is hardest.
+- A team picks any 3 stars, and the trio decides the question. Every trio has 3 questions, 168 in all. They are shuffled, so the stars say nothing about how hard a question is.
 - Teams get 15 seconds to answer. Right: keep 1 star and put 2 back. Wrong: put all 3 back. Either way the question is used up.
 - The first team holding all 6 colours wins.
 
