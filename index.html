@@ -89,7 +89,7 @@ label.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-w
 <style>
 #main{container-type:inline-size;padding:16px clamp(16px,2.6vw,40px) 48px;max-width:1240px;width:100%}
 #top{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-bottom:14px}
-#top h1{font-size:24px;margin-right:auto}
+#top h1{font-size:24px;margin-right:auto}#mute{display:inline-flex;align-items:center;gap:8px}#mute svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #stage{background:var(--field);border-radius:18px;padding:clamp(18px,3cqi,34px);min-height:min(440px,58vh);display:flex;flex-direction:column;gap:18px}
 #last{font-weight:700;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
 #stage .meta{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-weight:700;color:var(--soft)}
@@ -114,12 +114,12 @@ label.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-w
 .lv div{border-top:3px solid var(--line);padding-top:16px}#stage .lv .st{width:clamp(30px,8cqi,74px);height:clamp(30px,8cqi,74px)}.lv h3{font-size:clamp(18px,2.8cqi,24px);margin-top:12px}.lv p{color:var(--soft)}
 .swap{display:flex;flex-wrap:wrap;gap:8px}.swap button{display:flex;align-items:center;gap:8px}
 .big{font-size:clamp(28px,5.4cqi,48px)}
-@container(max-width:560px){.qa{grid-template-columns:minmax(0,1fr)}#clock{width:112px;justify-self:start}#clock:not(.up) strong{font-size:46px}#top h1{flex-basis:100%}#top label{margin-right:auto}.judge{flex-basis:100%;margin:0}.judge button{flex:1}.acts>.go,.acts>#answer{flex:1 1 auto}.lv{grid-template-columns:minmax(0,1fr);gap:10px}.lv div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-top:10px}.lv h3{margin:0}.lv p{grid-column:2}#stage .meta a{margin-left:0}}
+@container(max-width:560px){.qa{grid-template-columns:minmax(0,1fr)}#clock{width:112px;justify-self:start}#clock:not(.up) strong{font-size:46px}#top h1{flex-basis:100%}#mute{margin-right:auto}.judge{flex-basis:100%;margin:0}.judge button{flex:1}.acts>.go,.acts>#answer{flex:1 1 auto}.lv{grid-template-columns:minmax(0,1fr);gap:10px}.lv div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-top:10px}.lv h3{margin:0}.lv p{grid-column:2}#stage .meta a{margin-left:0}}
 </style>
 <main id="main">
   <header id="top">
     <h1>Christmas Star Trivia</h1>
-    <label class="tick"><input type="checkbox" id="sound">Sound</label>
+    <button id="mute" data-act="mute"></button>
     <button id="undo" data-act="undo">Undo</button>
     <button id="new" data-act="askNew">New game</button>
   </header>
@@ -190,7 +190,7 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding
     <div id="rows"></div>
   </section>
   <section id="turns" role="tabpanel" aria-labelledby="tab-turns"></section>
-  <details id="keys"><summary>Keyboard shortcuts</summary><p><kbd>1</kbd> to <kbd>6</kbd> pick red, gold, silver, blue, green, white &nbsp; <kbd>Backspace</kbd> put the last star back &nbsp; <kbd>T</kbd> start or pause the timer &nbsp; <kbd>A</kbd> show or hide the answer &nbsp; <kbd>Y</kbd> right &nbsp; <kbd>N</kbd> wrong &nbsp; <kbd>U</kbd> undo</p></details>
+  <details id="keys"><summary>Keyboard shortcuts</summary><p><kbd>1</kbd> to <kbd>6</kbd> pick red, gold, silver, blue, green, white &nbsp; <kbd>Backspace</kbd> put the last star back &nbsp; <kbd>T</kbd> start or pause the timer &nbsp; <kbd>A</kbd> show or hide the answer &nbsp; <kbd>Y</kbd> right &nbsp; <kbd>N</kbd> wrong &nbsp; <kbd>U</kbd> undo &nbsp; <kbd>M</kbd> mute or unmute</p></details>
 </main>
 </div>
 
@@ -202,7 +202,7 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding
 const CONFIG = {
   bowl: { red: 12, gold: 8, silver: 5, blue: 4, green: 6, white: 8 },
   seconds: 15,
-  startTeams: 3,
+  startTeams: 2,
   maxTeams: 8,
   // Question n is slide "qn_NN" (slide number n + 4) in the Google Slides deck, up to question 68.
   slides: 68,
@@ -292,8 +292,8 @@ const QUESTIONS = [
   { n: 78, trio: ['red', 'white', 'white'], order: 2, theme: "Sports", q: "Which city hosted the first modern Olympics, in 1896?", a: "Athens" },
   { n: 79, trio: ['gold', 'gold', 'silver'], order: 2, theme: "Math & Mixed Bag", q: "How many sides does a dodecagon have?", a: "12" },
   { n: 80, trio: ['gold', 'gold', 'blue'], order: 2, theme: "Movies", q: "What was the first feature-length movie animated entirely by computer?", a: "Toy Story" },
-  { n: 81, trio: ['gold', 'gold', 'green'], order: 2, theme: "History & People", q: "Name a Roman city buried by Mount Vesuvius in 79 AD.", a: "Pompeii (Herculaneum also counts)" },
-  { n: 82, trio: ['gold', 'gold', 'white'], order: 2, theme: "Marvel", q: "What fictional metal is Captain America's shield made of?", a: "Vibranium" },
+  { n: 81, trio: ['gold', 'gold', 'green'], order: 2, theme: "History & People", q: "Name a Roman city buried by Mount Vesuvius in 79 AD.", a: "Pompeii, Herculaneum, Stabiae or Oplontis" },
+  { n: 82, trio: ['gold', 'gold', 'white'], order: 2, theme: "Marvel", q: "Which fictional metal is used in Captain America's shield?", a: "Vibranium" },
   { n: 83, trio: ['gold', 'silver', 'silver'], order: 2, theme: "Science & Medicine", q: "Which metal is liquid at normal room temperature?", a: "Mercury" },
   { n: 84, trio: ['gold', 'blue', 'blue'], order: 2, theme: "Cities & Capitals", q: "Which Italian city is built on more than 100 small islands in a lagoon?", a: "Venice" },
   { n: 85, trio: ['gold', 'green', 'green'], order: 2, theme: "USA", q: "Which state was the first to ratify the US Constitution?", a: "Delaware" },
@@ -304,12 +304,12 @@ const QUESTIONS = [
   { n: 90, trio: ['silver', 'blue', 'blue'], order: 2, theme: "History & People", q: "Who was the first woman to win a Nobel Prize?", a: "Marie Curie" },
   { n: 91, trio: ['silver', 'green', 'green'], order: 2, theme: "Science & Medicine", q: "Which planet in our solar system has the shortest day?", a: "Jupiter" },
   { n: 92, trio: ['silver', 'white', 'white'], order: 2, theme: "Marvel", q: "What three-word sentence does Groot keep repeating?", a: "I am Groot" },
-  { n: 93, trio: ['blue', 'blue', 'green'], order: 2, theme: "USA", q: "Which US state was an independent republic from 1836 to 1845?", a: "Texas" },
+  { n: 93, trio: ['blue', 'blue', 'green'], order: 2, theme: "USA", q: "Which state was an independent republic before it joined the US in 1845?", a: "Texas" },
   { n: 94, trio: ['blue', 'blue', 'white'], order: 2, theme: "Cities & Capitals", q: "What is the capital of Canada?", a: "Ottawa" },
   { n: 95, trio: ['blue', 'green', 'green'], order: 2, theme: "Movies", q: "Who played the Joker in The Dark Knight?", a: "Heath Ledger" },
   { n: 96, trio: ['blue', 'white', 'white'], order: 2, theme: "World Geography", q: "Which African country was once known as Abyssinia?", a: "Ethiopia" },
   { n: 97, trio: ['green', 'green', 'white'], order: 2, theme: "Sports", q: "In bowling, what do you call three strikes in a row?", a: "A turkey" },
-  { n: 98, trio: ['green', 'white', 'white'], order: 2, theme: "Animals", q: "What is the largest species of big cat?", a: "Tiger" },
+  { n: 98, trio: ['green', 'white', 'white'], order: 2, theme: "Animals", q: "What is the largest species of cat in the Americas?", a: "Jaguar" },
   { n: 99, trio: ['red', 'gold', 'silver'], order: 2, theme: "Math & Mixed Bag", q: "How many faces does an icosahedron have?", a: "20" },
   { n: 100, trio: ['red', 'gold', 'blue'], order: 2, theme: "Marvel", q: "What is the name of Tony Stark's father?", a: "Howard Stark" },
   { n: 101, trio: ['red', 'gold', 'green'], order: 2, theme: "Animals", q: "What is the only mammal covered in scales?", a: "Pangolin" },
@@ -497,6 +497,7 @@ const act = {
   drop: i => setHand(S.hand.filter((_, k) => k !== +i)),
   clear: () => setHand([]),
   trio: k => { const t = k.split(' '); if (!canPick(t)) return; setHand(t); $('stage').scrollIntoView({ block: 'nearest' }); },
+  mute: () => { UI.sound = !UI.sound; drawMute(); save(); say(UI.sound ? 'Sound on' : 'Muted'); },
   timer: () => { if (!current() || UI.keep) return; T.run ? pauseTimer() : startTimer(); drawStage(); },
   retime: () => { resetTimer(); drawStage(); },
   answer: () => { if (!current()) return; UI.ans = !UI.ans; drawStage(); },
@@ -535,6 +536,9 @@ function ask(title, body, yes, action) {
 }
 
 /* ---------- DRAWING ---------- */
+function drawMute() {
+  $('mute').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="${UI.sound ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}"/></svg>${UI.sound ? 'Mute' : 'Unmute'}`;
+}
 function drawSide() {
   const team = S.teams[S.turn], h = S.hand, n = current();
   $('who').textContent = h.length === 3 ? `${team.name}'s stars` : `${team.name}, pick ${3 - h.length || ''} star${h.length === 2 ? '' : 's'}`;
@@ -630,7 +634,7 @@ function start(hot) {
   let d = hot?.S ? hot : null;
   try { d ||= JSON.parse(localStorage.getItem(STORE)); } catch {}
   if (d?.S?.teams?.length) { S = { ...S, ...d.S }; EDITS = d.EDITS || {}; UI = { ...UI, ...d.UI }; }
-  $('find').value = UI.find; $('fstat').value = UI.stat; $('flev').value = UI.lev; $('listans').checked = UI.listAns; $('sound').checked = UI.sound;
+  $('find').value = UI.find; $('fstat').value = UI.stat; $('flev').value = UI.lev; $('listans').checked = UI.listAns; drawMute();
   draw();
 }
 
@@ -654,7 +658,6 @@ document.addEventListener('change', e => {
   if (t.id === 'fstat') { UI.stat = t.value; drawRows(); }
   if (t.id === 'flev') { UI.lev = t.value; drawRows(); }
   if (t.id === 'listans') { UI.listAns = t.checked; drawRows(); }
-  if (t.id === 'sound') UI.sound = t.checked;
   if (t.id === 'always') { UI.always = t.checked; drawStage(); }
   if (t.dataset.name) { const i = +t.dataset.name, name = t.value.trim(); if (name && name !== S.teams[i].name) change(() => { S.teams[i].name = name; }, pressing); else t.value = S.teams[i].name; }
   save();
@@ -671,7 +674,7 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), i = '123456'.indexOf(k);
   if (i >= 0 && k.length === 1) act.pick(COLOURS[i]);
   else if (k === 'backspace') { if (S.hand.length) act.drop(S.hand.length - 1); }
-  else ({ t: act.timer, a: act.answer, y: act.right, n: act.wrong, u: act.undo })[k]?.();
+  else ({ t: act.timer, a: act.answer, y: act.right, n: act.wrong, u: act.undo, m: act.mute })[k]?.();
 });
 
 const hot = window.claude?.hot;
