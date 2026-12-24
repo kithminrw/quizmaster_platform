@@ -5,7 +5,7 @@ A Quizmaster platform for the holidays
 
 `index.html` is the quizmaster dashboard for Christmas Star Trivia. It is one self-contained file: open it in any browser, with no build step or server.
 
-GitHub Pages serves the `main` branch as it is, so a push to `main` updates the live page. `.nojekyll` tells Pages to skip its build step.
+A push to `main` updates the live page: `.github/workflows/pages.yml` publishes the repo to GitHub Pages as it is, with no build step.
 
 ## Rules
 - The bowl holds 12 red, 8 gold, 5 silver, 4 blue, 6 green and 8 white stars.
