@@ -1,2 +1,15 @@
 # quizmaster_platform
 A Quizmaster platform for the holidays
+
+`index.html` is the quizmaster dashboard for Christmas Star Trivia. It is one self-contained file: open it in any browser, with no build step or server.
+
+## Rules
+- The bowl holds 12 red, 8 gold, 5 silver, 4 blue, 6 green and 8 white stars.
+- A team picks any 3 stars, and the trio decides the question. Three the same is easiest, two the same is harder, all different is hardest.
+- Teams get 15 seconds to answer. Right: keep 1 star and put 2 back. Wrong: put all 3 back. Either way the question is used up.
+- The first team holding all 6 colours wins.
+
+## Good to know
+- The game saves in the browser, so it stays on one browser on one device.
+- Star counts, timer length and the slide deck link are in `CONFIG`, and the questions are in `QUESTIONS`, both in the last `<script>`.
+- Editing a question in the page does not change the Google Slides deck.

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<!--
+  CHRISTMAS STAR TRIVIA: quizmaster dashboard, version 1
+  One self-contained file: open it in any browser, no build step or server.
+
+  RULES
+  - Bowl: 12 red, 8 gold, 5 silver, 4 blue, 6 green, 8 white.
+  - A team picks any 3 stars. The trio decides the question.
+  - 3 the same = easiest (3 questions per colour), 2 the same = harder (1 each), all different = hardest (1 each).
+  - 15 seconds to answer. Right: keep 1 star, put 2 back. Wrong: put all 3 back. The question is then used up.
+  - First team holding all 6 colours wins.
+
+  CODE MAP (all in the last <script>)
+  - CONFIG      star counts, timer length, deck link
+  - QUESTIONS   one line per question: n (number in the deck), trio, order (1-3 for three the same), theme, q, a
+  - S           game state: teams, turn, hand, used, log, winner. Plain JSON.
+  - EDITS       question or answer text changed in the page, by question number
+  - UI          what is on screen: answer shown, choosing a star, tab, filters
+  - act.*       every button calls one of these; change(fn) saves an undo step first
+  - draw*()     redraw one part of the page from S, EDITS and UI
+
+  KNOWN LIMITS
+  - State lives in localStorage, so a game stays in one browser on one device.
+  - The Google Slides deck is only linked, not synced: text edited here does not change the slides.
+  - There is no separate screen for players; "Open slide" shows the question from the deck.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Star trivia quizmaster</title>
+<meta name="claude:search" content="A quizmaster dashboard for a Christmas star trivia game. Pick 3 coloured stars from the bowl in the side panel and it opens the matching question, runs a 15-second timer, and tracks which stars each team keeps. Includes a star board, a searchable question list with editing, a turn history and undo. Deep green side panel with coloured stars. Also: quiz host console, trivia scoreboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1914);--ink:light-dark(#14241d,#eef5f1);--soft:light-dark(#4d5f57,#a9bcb3);--line:light-dark(#d5ddd9,#2b3f36);--field:light-dark(#eef3f0,#15271f);--pine:light-dark(#0f3d2c,#123f2f);--red:#c5281c;--redtext:light-dark(#b3221a,#ff8d80);--gold:#f5c638;--go:#1c7a41}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,"Avenir Next","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.12;font-weight:800;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;font-weight:700}
+button:hover:not(:disabled){border-color:currentColor}button:disabled{cursor:not-allowed;opacity:.45}
+input:not([type=checkbox]),select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px;width:100%}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--go);margin:0}
+label.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;cursor:pointer}
+.st{width:1.25em;height:1.25em;flex:none;display:inline-block;vertical-align:-.25em;overflow:visible}
+.trio{display:inline-flex;gap:3px;flex:none}
+.red{fill:#e5322d;stroke:#a51d19}.gold{fill:#f5c638;stroke:#a87f0c}.silver{fill:#b7bfca;stroke:#76808e}.blue{fill:#3c84f5;stroke:#1c58bb}.green{fill:#48b95f;stroke:#24773a}.white{fill:#fff;stroke:#84948c}.none{fill:light-dark(#f3f6f4,#13231c);stroke:light-dark(#aebbb4,#4d655a)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="-12 -12 24 24"><path stroke-width="1.5" stroke-linejoin="round" d="M0.00 -10.00L2.76 -3.80L9.51 -3.09L4.47 1.45L5.88 8.09L0.00 4.70L-5.88 8.09L-4.47 1.45L-9.51 -3.09L-2.76 -3.80Z"/><path class="fc" fill="#000" fill-opacity=".13" stroke="none" d="M0 0L0.00 -10.00L2.76 -3.80ZM0 0L9.51 -3.09L4.47 1.45ZM0 0L5.88 8.09L0.00 4.70ZM0 0L-5.88 8.09L-4.47 1.45ZM0 0L-9.51 -3.09L-2.76 -3.80Z"/></symbol><symbol id="slot" viewBox="-12 -12 24 24"><path stroke-width="1.3" stroke-linejoin="round" d="M0.00 -10.00L2.76 -3.80L9.51 -3.09L4.47 1.45L5.88 8.09L0.00 4.70L-5.88 8.09L-4.47 1.45L-9.51 -3.09L-2.76 -3.80Z"/></symbol></svg>
+
+<style>
+#app{display:grid;grid-template-columns:clamp(232px,29vw,330px) minmax(0,1fr);min-height:100vh}
+#side{background:var(--pine);color:#fff;padding:20px clamp(14px,1.6vw,24px);position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+#side h2{font-size:22px}
+#hand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#hand button{aspect-ratio:1;padding:0;border:2px dashed #ffffff66;background:none;border-radius:14px;display:flex;align-items:center;justify-content:center}
+#hand button.full{border:2px solid #ffffff40;background:#ffffff1c}
+#hand .st{width:70%;height:70%}
+#hint{min-height:24px;font-weight:700;color:#ffe08a}
+#bowl{background:linear-gradient(#ffffff26,#ffffff0d);border:2px solid #ffffff59;border-top-width:7px;border-radius:14px 14px 90px 90px;padding:12px 10px 22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#bowl button{border:0;background:none;color:#fff;padding:6px 0;display:grid;justify-items:center;line-height:1.2;font-size:15px;border-radius:12px;align-content:start}
+#bowl button:hover:not(:disabled){background:#ffffff24}
+#bowl .st{width:clamp(38px,4.6vw,54px);height:clamp(38px,4.6vw,54px)}
+#bowl small{font-size:13px;font-weight:600;color:#d7e8df}
+#side .row{display:flex;gap:8px;flex-wrap:wrap}
+#side .row button{background:none;border-color:#ffffff66;color:#fff;flex:1}
+#left{margin-top:auto;font-size:15px;color:#d7e8df}
+#left i{display:block;height:8px;border-radius:4px;background:#ffffff2b;margin-top:6px;overflow:hidden}#left b{display:block;height:100%;background:var(--gold)}
+@media(max-width:640px){#app{display:block}#side{position:static;height:auto;padding:16px}#hand button{aspect-ratio:auto;height:72px}#hand .st{width:52px;height:52px}#bowl .st{width:48px;height:48px}#left{margin-top:0}}
+</style>
+<div id="app">
+<aside id="side" aria-label="Star picker">
+  <h2 id="who"></h2>
+  <div id="hand"></div>
+  <p id="hint" aria-live="polite"></p>
+  <div id="bowl" role="group" aria-label="Stars in the bowl"></div>
+  <div class="row"><button id="clear" data-act="clear">Put stars back</button></div>
+  <div id="left"></div>
+</aside>
+
+<style>
+#main{container-type:inline-size;padding:16px clamp(16px,2.6vw,40px) 48px;max-width:1240px;width:100%}
+#top{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-bottom:14px}
+#top h1{font-size:24px;margin-right:auto}
+#stage{background:var(--field);border-radius:18px;padding:clamp(18px,3cqi,34px);min-height:min(440px,58vh);display:flex;flex-direction:column;gap:18px}
+#last{font-weight:700;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+#stage .meta{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-weight:700;color:var(--soft)}
+#stage .meta b{color:var(--redtext);font-weight:800}
+#stage .meta a{margin-left:auto;color:inherit;padding:10px 0}
+#stage .st{width:28px;height:28px}
+.qa{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;flex:1}
+.qa h2{font-size:clamp(27px,5cqi,46px)}
+.ans{margin-top:18px;font-size:clamp(21px,3.4cqi,30px);font-weight:800;line-height:1.2;background:var(--pine);color:#fff;border-radius:12px;padding:12px 18px;display:inline-block}
+#clock{position:relative;width:clamp(112px,19cqi,176px);aspect-ratio:1;display:grid;place-items:center}
+#clock svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#clock circle{fill:none;stroke-width:9;stroke:var(--line)}#clock #ring{stroke:var(--go);stroke-linecap:round}
+#clock strong{font-size:clamp(44px,8.4cqi,76px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#clock.hot #ring{stroke:var(--red)}#clock.hot strong{color:var(--redtext)}
+#clock.up strong{font-size:clamp(22px,3.6cqi,32px);text-align:center;width:min-content}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.acts button{min-height:52px;padding:10px 20px;font-size:17px;font-weight:800}
+.acts .go{background:var(--gold);border-color:var(--gold);color:#231a00}.acts .yes{background:var(--go);border-color:var(--go);color:#fff}.acts .no{background:var(--red);border-color:var(--red);color:#fff}
+.judge{display:flex;gap:10px;margin-left:auto}
+.keep{display:flex;flex-wrap:wrap;gap:12px}.keep button{display:flex;align-items:center;gap:12px;padding:12px 20px;font-size:18px;text-align:left;line-height:1.2}.keep small{display:block;font-size:14px;font-weight:600;color:var(--soft)}#stage .keep .st{width:46px;height:46px}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-block:auto}
+.lv div{border-top:3px solid var(--line);padding-top:16px}#stage .lv .st{width:clamp(30px,8cqi,74px);height:clamp(30px,8cqi,74px)}.lv h3{font-size:clamp(18px,2.8cqi,24px);margin-top:12px}.lv p{color:var(--soft)}
+.swap{display:flex;flex-wrap:wrap;gap:8px}.swap button{display:flex;align-items:center;gap:8px}
+.big{font-size:clamp(28px,5.4cqi,48px)}
+@container(max-width:560px){.qa{grid-template-columns:minmax(0,1fr)}#clock{width:112px;justify-self:start}#clock:not(.up) strong{font-size:46px}#top h1{flex-basis:100%}#top label{margin-right:auto}.judge{flex-basis:100%;margin:0}.judge button{flex:1}.acts>.go,.acts>#answer{flex:1 1 auto}.lv{grid-template-columns:minmax(0,1fr);gap:10px}.lv div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-top:10px}.lv h3{margin:0}.lv p{grid-column:2}#stage .meta a{margin-left:0}}
+</style>
+<main id="main">
+  <header id="top">
+    <h1>Christmas Star Trivia</h1>
+    <label class="tick"><input type="checkbox" id="sound">Sound</label>
+    <button id="undo" data-act="undo">Undo</button>
+    <button id="new" data-act="askNew">New game</button>
+  </header>
+  <section id="stage" aria-label="Question"></section>
+  <p id="say" class="vh" aria-live="assertive"></p>
+
+<style>
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:26px 0 12px}.head h2{font-size:22px;margin-right:auto}
+#teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,218px),1fr));gap:12px}
+.team{border:2px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}
+.team.on{background:var(--pine);border-color:var(--pine);color:#fff}
+.team header{display:flex;align-items:baseline;gap:8px;justify-content:space-between}.team h3{font-size:19px;overflow-wrap:anywhere}.team header span{font-weight:800;white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.slots div{display:grid;justify-items:center;font-size:13px;font-weight:800;line-height:1.2;min-height:44px;align-content:start}.slots .st{width:100%;max-width:34px;height:auto;aspect-ratio:1}
+.team.on .none{fill:#ffffff12;stroke:#ffffff80}
+.team button{font-size:15px}.team.on button{background:none;color:#fff;border-color:#ffffff66}
+.fix{display:grid;gap:4px}.fix div{display:grid;grid-template-columns:auto 1fr 44px 24px 44px;gap:6px;align-items:center;font-weight:700;text-align:center}.fix span{text-align:left;text-transform:capitalize}.fix button{padding:0;font-size:20px}
+.team.on input{background:#ffffff1c;border-color:#ffffff66;color:#fff}
+#warn{color:var(--redtext);font-weight:700;margin-top:10px}#warn:empty{display:none}
+</style>
+  <div class="head"><h2>Teams</h2><button id="edteams" data-act="editTeams"></button><button id="addteam" data-act="addTeam">Add team</button></div>
+  <section id="teams" aria-label="Teams"></section>
+  <p id="warn"></p>
+
+<style>
+#tabs{display:flex;gap:4px;margin:30px 0 16px;border-bottom:2px solid var(--line)}
+#tabs button{border:0;border-radius:0;background:none;border-bottom:4px solid transparent;margin-bottom:-2px;color:var(--soft);font-size:17px;padding:8px 12px}
+#tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.note{color:var(--soft);margin-bottom:14px;max-width:70ch}
+#grid{display:grid;grid-template-columns:minmax(48px,1.1fr) repeat(6,minmax(0,1fr));gap:4px;margin-bottom:26px}
+#grid>span{display:grid;place-items:center;font-weight:800;min-height:44px;grid-auto-flow:column;justify-content:center}#grid .st{width:22px;height:22px}
+.cell{padding:4px 2px;font-weight:800;font-size:17px;line-height:1.15;background:var(--field);border-color:transparent;min-height:50px}.cell small{display:block;font-size:13px;font-weight:600;color:var(--soft)}
+.cell.same{background:light-dark(#fdebb0,#4a3d10)}
+.cell.used{background:none;border:1.5px dashed var(--line);opacity:1;color:var(--soft);text-decoration:line-through;font-weight:600}
+#diff{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,238px),1fr));gap:6px}
+#diff .cell{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 14px;text-align:left}#diff .cell span:nth-child(2){font-size:15px;font-weight:600;text-transform:capitalize}#diff .trio .st{width:20px;height:20px}
+#board h3{font-size:18px;margin-bottom:10px}
+#filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:6px}
+.bar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin-bottom:8px}.bar #count{margin-right:auto;font-weight:700}
+.q{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;border-top:1.5px solid var(--line);padding:12px 0;align-items:start}
+.q>b{font-size:22px;font-weight:900;line-height:1.2}.q .t{font-weight:700;font-size:17px;line-height:1.3}.q .s{color:var(--soft);font-size:15px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;margin-top:4px}.q .s .st{width:18px;height:18px}
+.q .an{color:var(--redtext);font-weight:800}.q.done .t{color:var(--soft);text-decoration:line-through}.q .btns{display:flex;gap:6px}.q .btns button{font-size:15px;padding:6px 12px}
+.q form{display:grid;gap:8px}.q form label{font-weight:700;font-size:15px}.q form div{display:flex;flex-wrap:wrap;gap:8px}
+@container(max-width:560px){#filters{grid-template-columns:repeat(2,minmax(0,1fr))}#filters input{grid-column:1/-1}.q{grid-template-columns:36px minmax(0,1fr)}.q .btns{grid-column:2}}
+#turns ol{list-style:none;margin:0;padding:0}#turns li{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-top:1.5px solid var(--line);padding:12px 0}#turns li b{font-weight:800}#turns time{color:var(--soft);margin-left:auto;font-variant-numeric:tabular-nums}
+.good{color:light-dark(#1c7a41,#7fdc9f);font-weight:800}.bad{color:var(--redtext);font-weight:800}
+kbd{font:inherit;font-weight:800;border:1.5px solid var(--line);border-radius:6px;padding:1px 7px}
+#keys{margin-top:34px;color:var(--soft)}#keys summary{cursor:pointer;font-weight:700;min-height:44px;align-content:center}#keys p{line-height:2.1}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:26px;width:min(460px,calc(100vw - 32px));box-shadow:0 20px 60px #0008}dialog::backdrop{background:#04120caa}dialog h2{font-size:24px;margin-bottom:8px}dialog .acts{margin-top:20px}dialog textarea{width:100%;height:220px;margin-top:12px;font:13px/1.4 ui-monospace,monospace;color:inherit;background:var(--field);border:0;border-radius:10px;padding:10px}
+</style>
+  <nav id="tabs" role="tablist" aria-label="Game details">
+    <button role="tab" id="tab-board" data-act="tab" data-v="board">Star board</button>
+    <button role="tab" id="tab-list" data-act="tab" data-v="list">Questions</button>
+    <button role="tab" id="tab-turns" data-act="tab" data-v="turns">Turns</button>
+  </nav>
+  <section id="board" role="tabpanel" aria-labelledby="tab-board">
+    <p class="note">Tap a number to pick all 3 stars at once. Crossed out means it has been played.</p>
+    <h3>Three or two the same</h3><div id="grid"></div>
+    <h3>All different</h3><div id="diff"></div>
+  </section>
+  <section id="list" role="tabpanel" aria-labelledby="tab-list">
+    <div id="filters">
+      <input type="search" id="find" placeholder="Search questions, answers, themes" aria-label="Search questions">
+      <select id="fstat" aria-label="Status"><option value="">Open and used</option><option value="open">Open only</option><option value="used">Used only</option></select>
+      <select id="flev" aria-label="Difficulty"><option value="">All levels</option><option value="0">Easiest</option><option value="1">Harder</option><option value="2">Hardest</option></select>
+    </div>
+    <div class="bar"><span id="count"></span><label class="tick"><input type="checkbox" id="listans">Show answers</label><button id="copy" data-act="copy">Copy questions as JSON</button></div>
+    <div id="rows"></div>
+  </section>
+  <section id="turns" role="tabpanel" aria-labelledby="tab-turns"></section>
+  <details id="keys"><summary>Keyboard shortcuts</summary><p><kbd>1</kbd> to <kbd>6</kbd> pick red, gold, silver, blue, green, white &nbsp; <kbd>Backspace</kbd> put the last star back &nbsp; <kbd>T</kbd> start or pause the timer &nbsp; <kbd>A</kbd> show or hide the answer &nbsp; <kbd>Y</kbd> right &nbsp; <kbd>N</kbd> wrong &nbsp; <kbd>U</kbd> undo</p></details>
+</main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+
+<script>
+{
+/* ---------- CONFIG ---------- */
+const CONFIG = {
+  bowl: { red: 12, gold: 8, silver: 5, blue: 4, green: 6, white: 8 },
+  seconds: 15,
+  startTeams: 3,
+  maxTeams: 8,
+  // Question n is slide "qn_NN" (slide number n + 4) in the Google Slides deck.
+  deck: 'https://docs.google.com/presentation/d/1XaLHb7OIt4nHyIlWw_K2K6C4hbJ5zO4TwFepWYzT5sI/present?slide=id.qn_',
+};
+
+/* ---------- QUESTIONS ---------- */
+const QUESTIONS = [
+  { n: 1, trio: ['silver', 'white', 'white'], order: 1, theme: "USA", q: "Which is the only US state whose name starts with two vowels?", a: "Iowa" },
+  { n: 2, trio: ['blue', 'blue', 'blue'], order: 3, theme: "Sports", q: "Who has won the most Olympic gold medals?", a: "Michael Phelps" },
+  { n: 3, trio: ['gold', 'gold', 'green'], order: 1, theme: "Animals", q: "What are the only two kinds of mammals that lay eggs?", a: "Platypuses and echidnas" },
+  { n: 4, trio: ['red', 'gold', 'green'], order: 1, theme: "USA", q: "What is the only letter that isn't in any US state name?", a: "Q" },
+  { n: 5, trio: ['red', 'red', 'red'], order: 3, theme: "Movies", q: "Who directed Pulp Fiction and Kill Bill?", a: "Quentin Tarantino" },
+  { n: 6, trio: ['green', 'green', 'green'], order: 1, theme: "Sports", q: "Which Hollywood star won Mr. Olympia seven times?", a: "Arnold Schwarzenegger" },
+  { n: 7, trio: ['silver', 'silver', 'green'], order: 1, theme: "World Geography", q: "What is the fourth largest island in the world?", a: "Madagascar" },
+  { n: 8, trio: ['gold', 'green', 'white'], order: 1, theme: "Science & Medicine", q: "In which ocean layer does temperature change rapidly with depth?", a: "Thermocline" },
+  { n: 9, trio: ['red', 'red', 'green'], order: 1, theme: "Sports", q: "Which Grand Slam tennis tournament is played on clay?", a: "The French Open" },
+  { n: 10, trio: ['blue', 'green', 'white'], order: 1, theme: "Cities & Capitals", q: "Which Cairo square was the focal point of Egypt's 2011 revolution?", a: "Tahrir Square" },
+  { n: 11, trio: ['gold', 'gold', 'gold'], order: 2, theme: "Marvel", q: "Which newspaper does Peter Parker sell his photos to?", a: "The Daily Bugle" },
+  { n: 12, trio: ['blue', 'blue', 'green'], order: 1, theme: "Animals", q: "What color is an octopus's blood?", a: "Blue" },
+  { n: 13, trio: ['red', 'silver', 'green'], order: 1, theme: "Sports", q: "Which country added a crown to its flag after the 1936 Olympics?", a: "Liechtenstein" },
+  { n: 14, trio: ['silver', 'blue', 'white'], order: 1, theme: "USA", q: "What is the longest interstate highway in the US?", a: "I-90 (Seattle to Boston)" },
+  { n: 15, trio: ['gold', 'gold', 'white'], order: 1, theme: "Cities & Capitals", q: "What is the capital of Switzerland?", a: "Bern" },
+  { n: 16, trio: ['gold', 'green', 'green'], order: 1, theme: "Sports", q: "How many miles long is a marathon, to the nearest tenth?", a: "26.2" },
+  { n: 17, trio: ['silver', 'silver', 'silver'], order: 2, theme: "Animals", q: "What is the largest living species of lizard?", a: "Komodo dragon" },
+  { n: 18, trio: ['red', 'green', 'green'], order: 1, theme: "Sports", q: "What is the most popular sport in Japan?", a: "Baseball" },
+  { n: 19, trio: ['green', 'white', 'white'], order: 1, theme: "Science & Medicine", q: "What is the smallest bone in the human body?", a: "Stapes (stirrup), in the ear" },
+  { n: 20, trio: ['green', 'green', 'green'], order: 2, theme: "Marvel", q: "What is Deadpool's real name?", a: "Wade Wilson" },
+  { n: 21, trio: ['gold', 'silver', 'white'], order: 1, theme: "Cities & Capitals", q: "Which city on Lake Geneva is home to the International Olympic Committee?", a: "Lausanne" },
+  { n: 22, trio: ['red', 'blue', 'white'], order: 1, theme: "Science & Medicine", q: "What bundle of nerve fibers connects the brain's two hemispheres?", a: "Corpus callosum" },
+  { n: 23, trio: ['silver', 'blue', 'blue'], order: 1, theme: "Cities & Capitals", q: "What is the capital of New Zealand?", a: "Wellington" },
+  { n: 24, trio: ['white', 'white', 'white'], order: 1, theme: "Movies", q: "What was Disney's first full-length animated movie?", a: "Snow White and the Seven Dwarfs" },
+  { n: 25, trio: ['white', 'white', 'white'], order: 3, theme: "Sports", q: "What sport is played at Pebble Beach?", a: "Golf" },
+  { n: 26, trio: ['blue', 'blue', 'white'], order: 1, theme: "Movies", q: "Andy Dufresne is the main character of which prison movie?", a: "The Shawshank Redemption" },
+  { n: 27, trio: ['gold', 'white', 'white'], order: 1, theme: "History & People", q: "Which vice president was sworn in as president aboard Air Force One?", a: "Lyndon B. Johnson" },
+  { n: 28, trio: ['gold', 'blue', 'green'], order: 1, theme: "Cities & Capitals", q: "Name three capital cities that start with 'K'.", a: "Kabul, Kampala, Kathmandu, Khartoum, Kigali, Kingston, Kingstown, Kinshasa, Kuala Lumpur, Kuwait City, Kyiv" },
+  { n: 29, trio: ['red', 'green', 'white'], order: 1, theme: "World Geography", q: "How many countries lie on the equator, counting territorial waters?", a: "13" },
+  { n: 30, trio: ['gold', 'gold', 'blue'], order: 1, theme: "USA", q: "What was the most populated US state in the year 1900?", a: "New York" },
+  { n: 31, trio: ['gold', 'silver', 'blue'], order: 1, theme: "Animals", q: "What giant Amazon freshwater fish breathes air?", a: "Arapaima" },
+  { n: 32, trio: ['red', 'red', 'silver'], order: 1, theme: "Movies", q: "What was the first movie not in English to win the Best Picture Oscar?", a: "Parasite" },
+  { n: 33, trio: ['red', 'gold', 'white'], order: 1, theme: "Science & Medicine", q: "Which fundamental force is carried by W and Z bosons?", a: "The weak force" },
+  { n: 34, trio: ['silver', 'blue', 'green'], order: 1, theme: "World Geography", q: "What is the most populated country in the Caribbean?", a: "Haiti" },
+  { n: 35, trio: ['red', 'red', 'gold'], order: 1, theme: "Movies", q: "Name one of the three movies that share the record of 11 Oscars.", a: "Ben-Hur, Titanic or The Lord of the Rings: The Return of the King" },
+  { n: 36, trio: ['silver', 'green', 'white'], order: 1, theme: "Science & Medicine", q: "What phenomenon makes a moving clock run slower relative to an observer?", a: "Time dilation" },
+  { n: 37, trio: ['silver', 'silver', 'silver'], order: 3, theme: "History & People", q: "Erik Weisz was the birth name of which escape artist?", a: "Harry Houdini" },
+  { n: 38, trio: ['blue', 'blue', 'blue'], order: 1, theme: "Science & Medicine", q: "What is the only gemstone made of a single element?", a: "Diamond" },
+  { n: 39, trio: ['red', 'red', 'red'], order: 1, theme: "Movies", q: "What color pill does Neo take in The Matrix?", a: "Red" },
+  { n: 40, trio: ['silver', 'silver', 'silver'], order: 1, theme: "Sports", q: "How many players does a full-strength hockey team have on the ice?", a: "Six, including the goalie" },
+  { n: 41, trio: ['red', 'silver', 'silver'], order: 1, theme: "Cities & Capitals", q: "What was the first city to have a subway system?", a: "London" },
+  { n: 42, trio: ['silver', 'silver', 'white'], order: 1, theme: "History & People", q: "In what year did the Chernobyl nuclear disaster happen?", a: "1986" },
+  { n: 43, trio: ['silver', 'silver', 'blue'], order: 1, theme: "Movies", q: "Which Taiwanese director made Life of Pi and Brokeback Mountain?", a: "Ang Lee" },
+  { n: 44, trio: ['red', 'gold', 'gold'], order: 1, theme: "Science & Medicine", q: "What is the longest nerve in the human body?", a: "Sciatic nerve" },
+  { n: 45, trio: ['gold', 'gold', 'silver'], order: 1, theme: "Animals", q: "What is the largest living reptile?", a: "Saltwater crocodile" },
+  { n: 46, trio: ['gold', 'blue', 'blue'], order: 1, theme: "Math & Mixed Bag", q: "How many minutes are in a day?", a: "1,440" },
+  { n: 47, trio: ['red', 'gold', 'blue'], order: 1, theme: "Science & Medicine", q: "Which metal gets its chemical symbol from the name 'wolfram'?", a: "Tungsten (W)" },
+  { n: 48, trio: ['red', 'blue', 'green'], order: 1, theme: "History & People", q: "Who was the first shogun of the Tokugawa shogunate?", a: "Tokugawa Ieyasu" },
+  { n: 49, trio: ['gold', 'gold', 'gold'], order: 3, theme: "Sports", q: "What is the shortest running race at the Summer Olympics?", a: "100 meters" },
+  { n: 50, trio: ['red', 'red', 'red'], order: 2, theme: "Animals", q: "What is the largest species of penguin?", a: "Emperor penguin" },
+  { n: 51, trio: ['silver', 'green', 'green'], order: 1, theme: "Marvel", q: "Who is the Scarlet Witch's twin brother?", a: "Quicksilver (Pietro Maximoff)" },
+  { n: 52, trio: ['blue', 'blue', 'blue'], order: 2, theme: "Animals", q: "What is the only bird that can fly backward?", a: "Hummingbird" },
+  { n: 53, trio: ['white', 'white', 'white'], order: 2, theme: "World Geography", q: "What is the highest mountain in the US?", a: "Denali" },
+  { n: 54, trio: ['red', 'gold', 'silver'], order: 1, theme: "USA", q: "Which US state capital has the highest elevation?", a: "Santa Fe, New Mexico" },
+  { n: 55, trio: ['green', 'green', 'green'], order: 3, theme: "Movies", q: "Which US president was a movie star first?", a: "Ronald Reagan" },
+  { n: 56, trio: ['red', 'red', 'white'], order: 1, theme: "Marvel", q: "Which Infinity Stone was hidden on the planet Vormir?", a: "The Soul Stone" },
+  { n: 57, trio: ['blue', 'green', 'green'], order: 1, theme: "World Geography", q: "What is the largest landlocked country in the world by area?", a: "Kazakhstan" },
+  { n: 58, trio: ['blue', 'white', 'white'], order: 1, theme: "Cities & Capitals", q: "Which capital on the Danube was formed when several cities merged in 1873?", a: "Budapest" },
+  { n: 59, trio: ['gold', 'silver', 'green'], order: 1, theme: "Science & Medicine", q: "What planet does the moon Triton orbit?", a: "Neptune" },
+  { n: 60, trio: ['gold', 'blue', 'white'], order: 1, theme: "History & People", q: "Which 14th-century Moroccan explorer traveled across Africa and Asia?", a: "Ibn Battuta" },
+  { n: 61, trio: ['red', 'silver', 'white'], order: 1, theme: "Animals", q: "What Madagascar primate digs out grubs with a long, thin middle finger?", a: "Aye-aye" },
+  { n: 62, trio: ['red', 'red', 'blue'], order: 1, theme: "Movies", q: "Who directed The Godfather?", a: "Francis Ford Coppola" },
+  { n: 63, trio: ['red', 'blue', 'blue'], order: 1, theme: "Sports", q: "In which Olympic combat sport does one perfect throw win instantly?", a: "Judo" },
+  { n: 64, trio: ['gold', 'silver', 'silver'], order: 1, theme: "World Geography", q: "What sea lies between Italy and Croatia?", a: "The Adriatic Sea" },
+  { n: 65, trio: ['red', 'silver', 'blue'], order: 1, theme: "Science & Medicine", q: "What process feeds deep-sea vent ecosystems without any sunlight?", a: "Chemosynthesis" },
+  { n: 66, trio: ['gold', 'gold', 'gold'], order: 1, theme: "Marvel", q: "Which movie launched the Marvel Cinematic Universe?", a: "Iron Man" },
+  { n: 67, trio: ['red', 'white', 'white'], order: 1, theme: "History & People", q: "Who was the youngest person to become US president?", a: "Theodore Roosevelt" },
+  { n: 68, trio: ['green', 'green', 'white'], order: 1, theme: "USA", q: "Which US state has the most active volcanoes?", a: "Alaska" }
+];
+
+/* ---------- LOOKUPS ---------- */
+const COLOURS = Object.keys(CONFIG.bowl);
+const LEVELS = [
+  { name: 'Easiest', rule: 'Three the same', eg: ['red', 'red', 'red'] },
+  { name: 'Harder', rule: 'Two the same', eg: ['gold', 'gold', 'blue'] },
+  { name: 'Hardest', rule: 'All different', eg: ['silver', 'green', 'white'] },
+];
+const sortTrio = t => [...t].sort((a, b) => COLOURS.indexOf(a) - COLOURS.indexOf(b));
+const keyOf = t => sortTrio(t).join(' ');
+const levelOf = t => new Set(t).size - 1;
+const TRIOS = {}; // "red red gold" -> [question numbers in playing order]
+for (const q of [...QUESTIONS].sort((a, b) => a.order - b.order)) (TRIOS[keyOf(q.trio)] ||= []).push(q.n);
+const BY_N = Object.fromEntries(QUESTIONS.map(q => [q.n, q]));
+
+/* ---------- STATE ---------- */
+const STORE = 'star-trivia-v1';
+const newTeam = i => ({ id: 't' + Date.now().toString(36) + i, name: 'Team ' + (i + 1), stars: {} });
+const freshGame = teams => ({ teams, turn: 0, hand: [], used: {}, log: [], winner: null, over: false });
+let S = freshGame(Array.from({ length: CONFIG.startTeams }, (_, i) => newTeam(i)));
+let EDITS = {};
+let UI = { ans: false, keep: false, tab: 'board', find: '', stat: '', lev: '', listAns: false, always: false, sound: true, fix: false, edit: null, draft: null };
+let UNDO = [];
+const clone = x => JSON.parse(JSON.stringify(x));
+
+const text = n => ({ ...BY_N[n], ...EDITS[n] });
+const held = c => S.teams.reduce((sum, t) => sum + (t.stars[c] || 0), 0);
+const inBowl = c => CONFIG.bowl[c] - held(c) - S.hand.filter(h => h === c).length;
+const colours = t => COLOURS.filter(c => t.stars[c] > 0).length;
+const nextQ = trio => (TRIOS[keyOf(trio)] || []).find(n => !S.used[n]) ?? null;
+const current = () => S.hand.length === 3 ? nextQ(S.hand) : null;
+const canPick = trio => COLOURS.every(c => trio.filter(x => x === c).length <= CONFIG.bowl[c] - held(c));
+const openTrios = () => Object.keys(TRIOS).map(k => k.split(' ')).filter(t => nextQ(t) && canPick(t));
+
+/* ---------- HELPERS ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const star = c => `<svg class="st ${c}" aria-hidden="true"><use href="#${c === 'none' ? 'slot' : 'star'}"/></svg>`;
+const stars = t => `<span class="trio" role="img" aria-label="${t.join(', ')}">${t.map(star).join('')}</span>`;
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const say = msg => { $('say').textContent = msg; };
+
+/* ---------- TIMER ---------- */
+const T = { left: CONFIG.seconds * 1000, end: 0, run: 0, up: false, beeped: 0 };
+let audio = null;
+function beep(freq, len) {
+  if (!UI.sound || !audio) return;
+  try {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.value = freq; g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+  } catch {}
+}
+function resetTimer() { clearInterval(T.run); Object.assign(T, { left: CONFIG.seconds * 1000, run: 0, up: false, beeped: 0 }); }
+function pauseTimer() { if (T.run) { clearInterval(T.run); T.run = 0; T.left = Math.max(0, T.end - Date.now()); } }
+function startTimer() {
+  if (T.up) resetTimer();
+  try { audio ||= new AudioContext(); audio.resume(); } catch {}
+  T.end = Date.now() + T.left;
+  T.run = setInterval(() => {
+    T.left = Math.max(0, T.end - Date.now());
+    const s = Math.ceil(T.left / 1000);
+    if (s <= 3 && s > 0 && T.beeped !== s) { T.beeped = s; beep(660, .12); }
+    if (!T.left) { clearInterval(T.run); T.run = 0; T.up = true; beep(220, .9); say("Time's up"); drawStage(); }
+    else drawClock();
+  }, 80);
+}
+function drawClock() {
+  const box = $('clock'); if (!box) return;
+  const s = Math.ceil(T.left / 1000), len = 2 * Math.PI * 44;
+  box.className = T.up ? 'hot up' : s <= 5 ? 'hot' : '';
+  box.querySelector('strong').textContent = T.up ? "Time's up" : s;
+  const ring = $('ring'); ring.style.strokeDasharray = len; ring.style.strokeDashoffset = len * (1 - T.left / (CONFIG.seconds * 1000));
+  ring.style.opacity = T.up ? 0 : 1;
+}
+
+/* ---------- ACTIONS ---------- */
+function change(fn) { // one undoable step
+  UNDO.push(clone({ S, EDITS })); if (UNDO.length > 60) UNDO.shift();
+  fn(); checkEnd(); draw();
+}
+function closeQuestion() { UI.ans = false; UI.keep = false; resetTimer(); }
+function setHand(hand) {
+  S.hand = hand; closeQuestion(); draw();
+  const n = current();
+  if (n) say(`Question ${n}: ${text(n).q}`);
+  if (hand.length === 3 && matchMedia('(max-width:640px)').matches) $('stage').scrollIntoView({ block: 'start' });
+}
+function checkEnd() {
+  const full = S.teams.find(t => colours(t) === COLOURS.length);
+  if (!full) S.winner = null; else if (!S.winner) S.winner = full.id;
+  S.over = !S.winner && !openTrios().length;
+}
+function finish(ok, kept) {
+  const n = current(), team = S.teams[S.turn];
+  change(() => {
+    if (kept) team.stars[kept] = (team.stars[kept] || 0) + 1;
+    S.used[n] = { team: team.name, ok, kept };
+    S.log.unshift({ n, team: team.name, trio: sortTrio(S.hand), ok, kept, at: Date.now() });
+    S.hand = []; S.turn = (S.turn + 1) % S.teams.length; closeQuestion();
+  });
+  say(lastLine().replace(/<[^>]+>/g, ''));
+}
+function lastLine() {
+  const l = S.log[0]; if (!l) return '';
+  return l.ok ? `${esc(l.team)} got question ${l.n} right and kept ${l.kept}.` : `${esc(l.team)} missed question ${l.n}. The answer was ${esc(text(l.n).a)}. All 3 stars go back.`;
+}
+const act = {
+  pick: c => { if (S.hand.length < 3 && inBowl(c) > 0) setHand([...S.hand, c]); },
+  drop: i => setHand(S.hand.filter((_, k) => k !== +i)),
+  clear: () => setHand([]),
+  trio: k => { const t = k.split(' '); if (!canPick(t)) return; setHand(t); $('stage').scrollIntoView({ block: 'nearest' }); },
+  timer: () => { if (!current() || UI.keep) return; T.run ? pauseTimer() : startTimer(); drawStage(); },
+  retime: () => { resetTimer(); drawStage(); },
+  answer: () => { if (!current()) return; UI.ans = !UI.ans; drawStage(); },
+  right: () => {
+    if (!current() || UI.keep) return; pauseTimer(); UI.ans = true;
+    if (levelOf(S.hand) === 0) return finish(true, S.hand[0]);
+    UI.keep = true; drawStage();
+  },
+  back: () => { UI.keep = false; drawStage(); },
+  keep: c => finish(true, c),
+  wrong: () => { if (!current() || UI.keep) return; finish(false, null); },
+  undo: () => { const u = UNDO.pop(); if (!u) return; ({ S, EDITS } = u); closeQuestion(); checkEnd(); draw(); say('Undone'); },
+  turn: i => change(() => { S.turn = +i; }),
+  editTeams: () => { UI.fix = !UI.fix; draw(); },
+  addTeam: () => { if (S.teams.length < CONFIG.maxTeams) change(() => { let i = S.teams.length; while (S.teams.some(t => t.name === 'Team ' + (i + 1))) i++; S.teams.push(newTeam(i)); }); },
+  dropTeam: i => change(() => { const cur = S.teams[S.turn]; S.teams.splice(+i, 1); S.turn = Math.max(0, S.teams.indexOf(cur)); }),
+  more: v => { const [i, c] = v.split(' '); if (inBowl(c) > 0) change(() => { const s = S.teams[i].stars; s[c] = (s[c] || 0) + 1; }); },
+  less: v => { const [i, c] = v.split(' '); if (S.teams[i].stars[c] > 0) change(() => { S.teams[i].stars[c]--; }); },
+  tab: v => { UI.tab = v; draw(); },
+  toggleUsed: n => { if (current() === +n) closeQuestion(); change(() => { if (S.used[n]) delete S.used[n]; else S.used[n] = { team: '', ok: null, kept: null }; }); },
+  edit: n => { UI.edit = +n; UI.draft = { q: text(n).q, a: text(n).a }; drawRows(); $('eq')?.focus(); },
+  cancelEdit: () => { UI.edit = UI.draft = null; drawRows(); },
+  restore: n => { UI.edit = UI.draft = null; change(() => { delete EDITS[n]; }); },
+  askNew: () => ask('Start a new game?', `All stars go back in the bowl and all ${QUESTIONS.length} questions reopen. Team names and question edits stay.`, 'Start new game', 'newGame'),
+  newGame: () => { $('dlg').close(); closeQuestion(); change(() => { S = freshGame(S.teams.map(t => ({ ...t, stars: {} }))); }); },
+  shut: () => $('dlg').close(),
+  copy: async () => {
+    const json = '[\n' + QUESTIONS.map(q => JSON.stringify(text(q.n))).join(',\n') + '\n]';
+    try { await navigator.clipboard.writeText(json); $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy questions as JSON'; }, 1600); }
+    catch { $('dlg').innerHTML = `<h2 id="dlgt">Copy the questions</h2><p>The browser blocked the copy button. Select this text and copy it.</p><textarea readonly aria-label="Questions as JSON">${esc(json)}</textarea><div class="acts"><button data-act="shut">Close</button></div>`; $('dlg').showModal(); $('dlg').querySelector('textarea').select(); }
+  },
+};
+function ask(title, body, yes, action) {
+  $('dlg').innerHTML = `<h2 id="dlgt">${title}</h2><p>${body}</p><div class="acts"><button class="no" data-act="${action}">${yes}</button><button data-act="shut">Keep playing</button></div>`;
+  $('dlg').showModal();
+}
+
+/* ---------- DRAWING ---------- */
+function drawSide() {
+  const team = S.teams[S.turn], h = S.hand, n = current();
+  $('who').textContent = h.length === 3 ? `${team.name}'s stars` : `${team.name}, pick ${3 - h.length || ''} star${h.length === 2 ? '' : 's'}`;
+  $('hand').innerHTML = [0, 1, 2].map(i => h[i]
+    ? `<button class="full" id="hand${i}" data-act="drop" data-v="${i}" aria-label="Put ${h[i]} back">${star(h[i])}</button>`
+    : `<button id="hand${i}" disabled aria-label="Empty"></button>`).join('');
+  $('hint').textContent = h.length === 3 ? (n ? `${LEVELS[levelOf(h)].rule}: question ${n}` : 'This trio is used up') : h.length ? 'Tap a star above to put it back' : 'Tap the stars they chose';
+  $('bowl').innerHTML = COLOURS.map(c => {
+    const left = inBowl(c), dead = h.length === 2 && left > 0 && !nextQ([...h, c]);
+    return `<button id="pick-${c}" data-act="pick" data-v="${c}" ${left < 1 || h.length === 3 ? 'disabled' : ''}>${star(c)}${cap(c)}<small>${dead ? 'trio used' : left + ' left'}</small></button>`;
+  }).join('');
+  $('clear').disabled = !h.length;
+  const open = QUESTIONS.length - Object.keys(S.used).length;
+  $('left').innerHTML = `${open} of ${QUESTIONS.length} questions left<i><b style="width:${100 * open / QUESTIONS.length}%"></b></i>`;
+}
+function drawStage() {
+  const el = $('stage'), focus = document.activeElement?.id, team = S.teams[S.turn], h = S.hand, n = current();
+  const last = S.log.length ? `<p id="last"><span>${lastLine()}</span></p>` : '';
+  if (h.length < 3 && (S.winner || S.over)) {
+    const win = S.teams.find(t => t.id === S.winner), top = Math.max(...S.teams.map(colours)), lead = S.teams.filter(t => colours(t) === top).map(t => t.name);
+    el.innerHTML = `${last}<div style="margin-block:auto;display:grid;gap:18px"><div class="trio">${COLOURS.map(star).join('')}</div><h2 class="big">${win ? esc(win.name) + ' wins!' : 'No open trios left'}</h2><p style="font-size:19px">${win ? 'They have a star in all 6 colours.' : `Most colours: ${esc(lead.join(' and '))} with ${top}.`}</p></div><div class="acts"><button class="go" id="again" data-act="askNew">New game</button></div>`;
+  } else if (h.length < 3) {
+    el.innerHTML = `${last}<h2 class="big">${esc(team.name)}, choose 3 stars</h2><div class="lv">${LEVELS.map((l, i) => {
+      const left = QUESTIONS.filter(q => levelOf(q.trio) === i && !S.used[q.n]).length;
+      return `<div>${stars(l.eg)}<h3>${l.rule}</h3><p>${l.name}, ${left} left</p></div>`;
+    }).join('')}</div>`;
+  } else if (!n) {
+    const near = openTrios().filter(t => { const r = [...t]; return h.filter(c => { const i = r.indexOf(c); if (i < 0) return false; r.splice(i, 1); return true; }).length === 2; }).slice(0, 12);
+    const by = TRIOS[keyOf(h)].map(x => S.used[x]?.team).filter(Boolean);
+    el.innerHTML = `<div class="meta">${stars(sortTrio(h))}</div><h2 class="big">This trio is used up</h2><p>${by.length ? 'Played by ' + esc([...new Set(by)].join(' and ')) + '. ' : ''}${near.length ? 'Change one star to reach an open trio:' : 'Put the stars back and pick again.'}</p><div class="swap">${near.map(t => `<button data-act="trio" data-v="${t.join(' ')}">${stars(t)} ${nextQ(t)}</button>`).join('')}</div>`;
+  } else {
+    const q = text(n), show = UI.ans || UI.always, k = TRIOS[keyOf(h)], slide = CONFIG.deck + String(n).padStart(2, '0');
+    el.innerHTML = `<div class="meta">${stars(sortTrio(h))}<b>Question ${n}</b><span>${esc(q.theme)}</span><span>${LEVELS[levelOf(h)].name}${k.length > 1 ? `, ${k.indexOf(n) + 1} of ${k.length}` : ''}</span><a href="${slide}" target="_blank" rel="noopener">Open slide ${n + 4}</a></div>
+      <div class="qa"><div><h2>${esc(q.q)}</h2>${show ? `<p class="ans">${esc(q.a)}</p>` : ''}</div><div id="clock"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle id="ring" cx="50" cy="50" r="44"/></svg><strong role="timer"></strong></div></div>` +
+      (UI.keep
+        ? `<h3 style="font-size:22px">Which star does ${esc(team.name)} keep?</h3><div class="keep">${[...new Set(sortTrio(h))].map(c => `<button id="keep-${c}" data-act="keep" data-v="${c}">${star(c)}<span>${cap(c)}<small>${team.stars[c] ? 'Already has ' + team.stars[c] : 'New colour'}</small></span></button>`).join('')}<button id="kback" data-act="back">Go back</button></div>`
+        : `<div class="acts"><button class="go" id="timer" data-act="timer">${T.run ? 'Pause' : T.up ? 'Restart timer' : T.left < CONFIG.seconds * 1000 ? 'Resume' : `Start ${CONFIG.seconds} seconds`}</button>${!T.run && !T.up && T.left < CONFIG.seconds * 1000 ? '<button id="retime" data-act="retime">Reset</button>' : ''}${UI.always ? '' : `<button id="answer" data-act="answer">${UI.ans ? 'Hide answer' : 'Show answer'}</button>`}<label class="tick"><input type="checkbox" id="always" ${UI.always ? 'checked' : ''}>Always show</label><span class="judge"><button class="yes" id="right" data-act="right">Right</button><button class="no" id="wrong" data-act="wrong">Wrong</button></span></div>`);
+    drawClock();
+  }
+  if (focus && !document.activeElement?.id) $(focus)?.focus();
+}
+function drawTeams() {
+  $('teams').innerHTML = S.teams.map((t, i) => `<article class="team ${i === S.turn ? 'on' : ''}">` + (UI.fix
+    ? `<label class="vh" for="name${i}">Team name</label><input id="name${i}" data-name="${i}" maxlength="30" value="${esc(t.name)}"><div class="fix">${COLOURS.map(c => `<div>${star(c)}<span>${c}</span><button id="less${i}${c}" data-act="less" data-v="${i} ${c}" aria-label="Take a ${c} star from ${esc(t.name)}" ${t.stars[c] ? '' : 'disabled'}>−</button>${t.stars[c] || 0}<button id="more${i}${c}" data-act="more" data-v="${i} ${c}" aria-label="Give a ${c} star to ${esc(t.name)}" ${inBowl(c) > 0 ? '' : 'disabled'}>+</button></div>`).join('')}</div>${S.teams.length > 1 ? `<button id="drop${i}" data-act="dropTeam" data-v="${i}">Remove team</button>` : ''}`
+    : `<header><h3>${esc(t.name)}</h3><span>${colours(t)} of ${COLOURS.length}</span></header><div class="slots">${COLOURS.map(c => `<div title="${cap(c)}: ${t.stars[c] || 0}">${star(t.stars[c] ? c : 'none')}${t.stars[c] > 1 ? '×' + t.stars[c] : ''}<span class="vh">${c}: ${t.stars[c] || 0}</span></div>`).join('')}</div>${i === S.turn ? '<p style="font-weight:700;min-height:44px;align-content:center">Their turn</p>' : `<button id="turn${i}" data-act="turn" data-v="${i}">Make it their turn</button>`}`) + '</article>').join('');
+  $('edteams').textContent = UI.fix ? 'Done' : 'Edit teams';
+  $('addteam').disabled = S.teams.length >= CONFIG.maxTeams;
+  const rare = COLOURS.reduce((a, b) => CONFIG.bowl[b] < CONFIG.bowl[a] ? b : a);
+  $('warn').textContent = S.teams.length > CONFIG.bowl[rare] ? `There are only ${CONFIG.bowl[rare]} ${rare} stars, so at most ${CONFIG.bowl[rare]} teams can collect every colour.` : '';
+}
+function cell(t, inner, cls = '') {
+  const n = nextQ(t), ok = n && canPick(t), all = TRIOS[keyOf(t)], open = all.filter(x => !S.used[x]).length;
+  const why = !n ? 'used' : !ok ? 'not enough stars in the bowl' : 'question ' + n;
+  return `<button class="cell ${cls} ${n ? '' : 'used'}" data-act="trio" data-v="${keyOf(t)}" ${ok ? '' : 'disabled'} title="${t.join(', ')}: ${why}" aria-label="${t.join(', ')}: ${why}">${inner(n ?? all[all.length - 1], open)}</button>`;
+}
+function drawBoard() {
+  $('grid').innerHTML = '<span></span>' + COLOURS.map(c => `<span role="img" aria-label="plus one ${c}">+${star(c)}</span>`).join('') +
+    COLOURS.map(a => `<span role="img" aria-label="two ${a}">${star(a)}${star(a)}</span>` + COLOURS.map(b => cell([a, a, b], (n, open) => a === b ? `${n}<small>${open} open</small>` : n, a === b ? 'same' : '')).join('')).join('');
+  $('diff').innerHTML = Object.keys(TRIOS).map(k => k.split(' ')).filter(t => levelOf(t) === 2)
+    .sort((a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return COLOURS.indexOf(a[i]) - COLOURS.indexOf(b[i]); return 0; })
+    .map(t => cell(t, n => `${stars(t)}<span>${t.join(', ')}</span><span>${n}</span>`)).join('');
+}
+function drawRows() {
+  const f = UI.find.trim().toLowerCase();
+  const list = QUESTIONS.map(q => text(q.n)).filter(q =>
+    (!f || `${q.n} ${q.q} ${q.a} ${q.theme}`.toLowerCase().includes(f)) &&
+    (!UI.stat || (UI.stat === 'used') === !!S.used[q.n]) && (UI.lev === '' || levelOf(q.trio) === +UI.lev));
+  $('count').textContent = `${list.length} question${list.length === 1 ? '' : 's'}`;
+  $('rows').innerHTML = list.map(q => {
+    const u = S.used[q.n];
+    if (UI.edit === q.n) return `<div class="q"><b>${q.n}</b><form id="eform"><label for="eq">Question</label><input id="eq" value="${esc(UI.draft.q)}" required maxlength="240"><label for="ea">Answer</label><input id="ea" value="${esc(UI.draft.a)}" required maxlength="240"><div><button type="submit">Save</button><button type="button" data-act="cancelEdit">Cancel</button>${EDITS[q.n] ? `<button type="button" data-act="restore" data-v="${q.n}">Restore original</button>` : ''}</div></form></div>`;
+    return `<div class="q ${u ? 'done' : ''}"><b>${q.n}</b><div><p class="t">${esc(q.q)}</p><p class="s">${stars(q.trio)}<span>${esc(q.theme)}</span><span>${LEVELS[levelOf(q.trio)].name}</span>${EDITS[q.n] ? '<span>Edited</span>' : ''}${u ? `<span>${u.team ? esc(u.team) + (u.ok ? ', right' : ', wrong') : 'Marked used'}</span>` : ''}${UI.listAns ? `<span class="an">${esc(q.a)}</span>` : ''}</p></div><div class="btns"><button id="ed${q.n}" data-act="edit" data-v="${q.n}" aria-label="Edit question ${q.n}">Edit</button><button id="us${q.n}" data-act="toggleUsed" data-v="${q.n}">${u ? 'Reopen' : 'Mark used'}</button></div></div>`;
+  }).join('') || '<p class="note" style="padding:20px 0">No questions match. Clear the search or change the filters.</p>';
+}
+function drawTurns() {
+  $('turns').innerHTML = S.log.length ? '<ol>' + S.log.map(l => `<li>${stars(l.trio)}<b>${esc(l.team)}</b><span>Question ${l.n}</span><span class="${l.ok ? 'good' : 'bad'}">${l.ok ? 'Right, kept ' + l.kept : 'Wrong'}</span><time>${new Date(l.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time></li>`).join('') + '</ol>'
+    : '<p class="note">No turns yet. Each answered question is listed here with the team, their stars and the result.</p>';
+}
+function draw() {
+  const focus = document.activeElement?.id;
+  drawSide(); drawStage(); drawTeams(); drawBoard(); drawRows(); drawTurns();
+  $('undo').disabled = !UNDO.length;
+  for (const v of ['board', 'list', 'turns']) { $(v).hidden = UI.tab !== v; $('tab-' + v).setAttribute('aria-selected', UI.tab === v); }
+  if (focus && !document.activeElement?.id) $(focus)?.focus({ preventScroll: true });
+  save();
+}
+
+/* ---------- SAVE AND LOAD ---------- */
+const pack = () => ({ S, EDITS, UI: { ...UI, ans: false, keep: false } });
+function save() { try { localStorage.setItem(STORE, JSON.stringify(pack())); } catch {} }
+function start(hot) {
+  let d = hot?.S ? hot : null;
+  try { d ||= JSON.parse(localStorage.getItem(STORE)); } catch {}
+  if (d?.S?.teams?.length) { S = { ...S, ...d.S }; EDITS = d.EDITS || {}; UI = { ...UI, ...d.UI }; }
+  $('find').value = UI.find; $('fstat').value = UI.stat; $('flev').value = UI.lev; $('listans').checked = UI.listAns; $('sound').checked = UI.sound;
+  draw();
+}
+
+/* ---------- EVENTS ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b && !b.disabled) act[b.dataset.act](b.dataset.v);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'find') { UI.find = t.value; drawRows(); save(); }
+  if (t.id === 'eq') UI.draft.q = t.value;
+  if (t.id === 'ea') UI.draft.a = t.value;
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'fstat') { UI.stat = t.value; drawRows(); }
+  if (t.id === 'flev') { UI.lev = t.value; drawRows(); }
+  if (t.id === 'listans') { UI.listAns = t.checked; drawRows(); }
+  if (t.id === 'sound') UI.sound = t.checked;
+  if (t.id === 'always') { UI.always = t.checked; drawStage(); }
+  if (t.dataset.name) { const i = +t.dataset.name, name = t.value.trim(); if (name && name !== S.teams[i].name) change(() => { S.teams[i].name = name; }); else t.value = S.teams[i].name; }
+  save();
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const n = UI.edit, q = UI.draft.q.trim(), a = UI.draft.a.trim();
+  if (!q || !a) return;
+  UI.edit = UI.draft = null;
+  change(() => { if (q === BY_N[n].q && a === BY_N[n].a) delete EDITS[n]; else EDITS[n] = { q, a }; });
+});
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('dlg').open || e.target.matches('input:not([type=checkbox]),select,textarea')) return;
+  const k = e.key.toLowerCase(), i = '123456'.indexOf(k);
+  if (i >= 0 && k.length === 1) act.pick(COLOURS[i]);
+  else if (k === 'backspace') { if (S.hand.length) act.drop(S.hand.length - 1); }
+  else ({ t: act.timer, a: act.answer, y: act.right, n: act.wrong, u: act.undo })[k]?.();
+});
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(pack);
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+</body>
+</html>
