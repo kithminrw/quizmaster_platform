@@ -301,6 +301,7 @@ let S = freshGame(Array.from({ length: CONFIG.startTeams }, (_, i) => newTeam(i)
 let EDITS = {};
 let UI = { ans: false, keep: false, tab: 'board', find: '', stat: '', lev: '', listAns: false, always: false, sound: true, fix: false, edit: null, draft: null };
 let UNDO = [];
+let pressing = false, stale = false; // pointer is down; a redraw is waiting for it to lift
 const clone = x => JSON.parse(JSON.stringify(x));
 
 const text = n => ({ ...BY_N[n], ...EDITS[n] });
@@ -355,9 +356,12 @@ function drawClock() {
 }
 
 /* ---------- ACTIONS ---------- */
-function change(fn) { // one undoable step
+function change(fn, wait) { // one undoable step
+  const before = current();
   UNDO.push(clone({ S, EDITS })); if (UNDO.length > 60) UNDO.shift();
-  fn(); checkEnd(); draw();
+  fn(); checkEnd();
+  if (current() !== before) closeQuestion(); // never carry a shown answer or running timer to another question
+  if (wait) { stale = true; save(); } else draw();
 }
 function closeQuestion() { UI.ans = false; UI.keep = false; resetTimer(); }
 function setHand(hand) {
@@ -367,8 +371,8 @@ function setHand(hand) {
   if (hand.length === 3 && matchMedia('(max-width:640px)').matches) $('stage').scrollIntoView({ block: 'start' });
 }
 function checkEnd() {
-  const full = S.teams.find(t => colours(t) === COLOURS.length);
-  if (!full) S.winner = null; else if (!S.winner) S.winner = full.id;
+  const full = S.teams.filter(t => colours(t) === COLOURS.length);
+  if (!full.some(t => t.id === S.winner)) S.winner = full[0]?.id ?? null;
   S.over = !S.winner && !openTrios().length;
 }
 function finish(ok, kept) {
@@ -409,7 +413,7 @@ const act = {
   more: v => { const [i, c] = v.split(' '); if (inBowl(c) > 0) change(() => { const s = S.teams[i].stars; s[c] = (s[c] || 0) + 1; }); },
   less: v => { const [i, c] = v.split(' '); if (S.teams[i].stars[c] > 0) change(() => { S.teams[i].stars[c]--; }); },
   tab: v => { UI.tab = v; draw(); },
-  toggleUsed: n => { if (current() === +n) closeQuestion(); change(() => { if (S.used[n]) delete S.used[n]; else S.used[n] = { team: '', ok: null, kept: null }; }); },
+  toggleUsed: n => change(() => { if (S.used[n]) delete S.used[n]; else S.used[n] = { team: '', ok: null, kept: null }; }),
   edit: n => { UI.edit = +n; UI.draft = { q: text(n).q, a: text(n).a }; drawRows(); $('eq')?.focus(); },
   cancelEdit: () => { UI.edit = UI.draft = null; drawRows(); },
   restore: n => { UI.edit = UI.draft = null; change(() => { delete EDITS[n]; }); },
@@ -507,6 +511,7 @@ function drawTurns() {
     : '<p class="note">No turns yet. Each answered question is listed here with the team, their stars and the result.</p>';
 }
 function draw() {
+  stale = false;
   const focus = document.activeElement?.id;
   drawSide(); drawStage(); drawTeams(); drawBoard(); drawRows(); drawTurns();
   $('undo').disabled = !UNDO.length;
@@ -527,6 +532,10 @@ function start(hot) {
 }
 
 /* ---------- EVENTS ---------- */
+// Renaming a team and then pressing a button fires "change" mid-press. Redrawing then would
+// remove the button and lose the click, so a rename made during a press waits for its end.
+document.addEventListener('pointerdown', () => { pressing = true; });
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => setTimeout(() => { pressing = false; if (stale) draw(); }, 60));
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (b && !b.disabled) act[b.dataset.act](b.dataset.v);
@@ -544,7 +553,7 @@ document.addEventListener('change', e => {
   if (t.id === 'listans') { UI.listAns = t.checked; drawRows(); }
   if (t.id === 'sound') UI.sound = t.checked;
   if (t.id === 'always') { UI.always = t.checked; drawStage(); }
-  if (t.dataset.name) { const i = +t.dataset.name, name = t.value.trim(); if (name && name !== S.teams[i].name) change(() => { S.teams[i].name = name; }); else t.value = S.teams[i].name; }
+  if (t.dataset.name) { const i = +t.dataset.name, name = t.value.trim(); if (name && name !== S.teams[i].name) change(() => { S.teams[i].name = name; }, pressing); else t.value = S.teams[i].name; }
   save();
 });
 document.addEventListener('submit', e => {
