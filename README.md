@@ -17,4 +17,4 @@ A push to `main` updates the live page: `.github/workflows/pages.yml` publishes 
 - The game saves in the browser, so it stays on one browser on one device.
 - A game started from a downloaded copy does not carry over to the live page.
 - Star counts, timer length and the slide deck link are in `CONFIG`, and the questions are in `QUESTIONS`, both in the last `<script>`.
-- Only questions 1 to 68 have a slide in the Google Slides deck. Editing a question in the page does not change the deck.
+- Every question has a slide in the Google Slides deck. Editing a question in the page does not change the deck.

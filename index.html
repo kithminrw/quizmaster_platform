@@ -12,7 +12,7 @@
 
   CODE MAP (all in the last <script>)
   - CONFIG      star counts, timer length, deck link
-  - QUESTIONS   one line per question: n (number in the deck up to 68), trio, order (1-3), theme, q, a
+  - QUESTIONS   one line per question: n (number in the deck), trio, order (1-3), theme, q, a
   - S           game state: teams, turn, hand, used, log, winner. Plain JSON.
   - EDITS       question or answer text changed in the page, by question number
   - UI          what is on screen: answer shown, choosing a star, tab, filters
@@ -22,7 +22,6 @@
   KNOWN LIMITS
   - State lives in localStorage, so a game stays in one browser on one device.
   - The Google Slides deck is only linked, not synced: text edited here does not change the slides.
-  - Questions 69 to 168 have no slide, so they show no "Open slide" link.
   - There is no separate screen for players; "Open slide" shows the question from the deck.
 -->
 <html lang="en">
@@ -204,8 +203,8 @@ const CONFIG = {
   seconds: 15,
   startTeams: 2,
   maxTeams: 8,
-  // Question n is slide "qn_NN" (slide number n + 4) in the Google Slides deck, up to question 68.
-  slides: 68,
+  // Question n is slide "qn_NN" (slide number n + 4) in the Google Slides deck, up to question "slides".
+  slides: 168,
   deck: 'https://docs.google.com/presentation/d/1XaLHb7OIt4nHyIlWw_K2K6C4hbJ5zO4TwFepWYzT5sI/present?slide=id.qn_',
 };
 
@@ -279,7 +278,7 @@ const QUESTIONS = [
   { n: 66, trio: ['gold', 'gold', 'gold'], order: 1, theme: "Marvel", q: "Which movie launched the Marvel Cinematic Universe?", a: "Iron Man" },
   { n: 67, trio: ['red', 'white', 'white'], order: 1, theme: "History & People", q: "Who was the youngest person to become US president?", a: "Theodore Roosevelt" },
   { n: 68, trio: ['green', 'green', 'white'], order: 1, theme: "USA", q: "Which US state has the most active volcanoes?", a: "Alaska" },
-  // 69 onwards: added later, no slide in the deck
+  // 69 onwards: added later
   { n: 69, trio: ['red', 'red', 'gold'], order: 2, theme: "Math & Mixed Bag", q: "Which letter is the Roman numeral for 500?", a: "D" },
   { n: 70, trio: ['red', 'red', 'silver'], order: 2, theme: "History & People", q: "Who painted the ceiling of the Sistine Chapel?", a: "Michelangelo" },
   { n: 71, trio: ['red', 'red', 'blue'], order: 2, theme: "Animals", q: "What is a group of crows called?", a: "A murder" },
