@@ -88,7 +88,7 @@ label.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-w
 <style>
 #main{container-type:inline-size;padding:16px clamp(16px,2.6vw,40px) 48px;max-width:1240px;width:100%}
 #top{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-bottom:14px}
-#top h1{font-size:24px;margin-right:auto}#mute{display:inline-flex;align-items:center;gap:8px}#mute svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#top h1{font-size:24px;margin-right:auto}#mute,#full{display:inline-flex;align-items:center;gap:8px}#full[hidden]{display:none}#mute svg,#full svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #stage{background:var(--field);border-radius:18px;padding:clamp(18px,3cqi,34px);min-height:min(440px,58vh);display:flex;flex-direction:column;gap:18px}
 #last{font-weight:700;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
 #stage .meta{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-weight:700;color:var(--soft)}
@@ -113,12 +113,18 @@ label.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-w
 .lv div{border-top:3px solid var(--line);padding-top:16px}#stage .lv .st{width:clamp(30px,8cqi,74px);height:clamp(30px,8cqi,74px)}.lv h3{font-size:clamp(18px,2.8cqi,24px);margin-top:12px}.lv p{color:var(--soft)}
 .swap{display:flex;flex-wrap:wrap;gap:8px}.swap button{display:flex;align-items:center;gap:8px}
 .big{font-size:clamp(28px,5.4cqi,48px)}
-@container(max-width:560px){.qa{grid-template-columns:minmax(0,1fr)}#clock{width:112px;justify-self:start}#clock:not(.up) strong{font-size:46px}#top h1{flex-basis:100%}#mute{margin-right:auto}.judge{flex-basis:100%;margin:0}.judge button{flex:1}.acts>.go,.acts>#answer{flex:1 1 auto}.lv{grid-template-columns:minmax(0,1fr);gap:10px}.lv div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-top:10px}.lv h3{margin:0}.lv p{grid-column:2}#stage .meta a{margin-left:0}}
+@container(max-width:800px){#full{padding-inline:12px}#full span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@container(max-width:560px){.qa{grid-template-columns:minmax(0,1fr)}#clock{width:112px;justify-self:start}#clock:not(.up) strong{font-size:46px}#top h1{flex-basis:100%}#top{gap:4px 8px}#top button{padding-inline:11px}#mute:has(+[hidden]),#full{margin-right:auto}.judge{flex-basis:100%;margin:0}.judge button{flex:1}.acts>.go,.acts>#answer{flex:1 1 auto}.lv{grid-template-columns:minmax(0,1fr);gap:10px}.lv div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-top:10px}.lv h3{margin:0}.lv p{grid-column:2}#stage .meta a{margin-left:0}}
+/* full screen: use the whole width and larger text, to read from across a room */
+.full #main{max-width:none}.full #stage{min-height:62vh}
+.full .qa h2,.full .big{font-size:clamp(28px,5cqi,88px)}.full .ans{font-size:clamp(21px,3.2cqi,56px)}
+.full #clock{width:clamp(112px,19cqi,280px)}.full #clock:not(.up) strong{font-size:clamp(44px,8.4cqi,120px)}.full #clock.up strong{font-size:clamp(22px,3.4cqi,48px)}
 </style>
 <main id="main">
   <header id="top">
     <h1>Christmas Star Trivia</h1>
     <button id="mute" data-act="mute"></button>
+    <button id="full" data-act="full" hidden></button>
     <button id="undo" data-act="undo">Undo</button>
     <button id="new" data-act="askNew">New game</button>
   </header>
@@ -189,7 +195,7 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding
     <div id="rows"></div>
   </section>
   <section id="turns" role="tabpanel" aria-labelledby="tab-turns"></section>
-  <details id="keys"><summary>Keyboard shortcuts</summary><p><kbd>1</kbd> to <kbd>6</kbd> pick red, gold, silver, blue, green, white &nbsp; <kbd>Backspace</kbd> put the last star back &nbsp; <kbd>T</kbd> start or pause the timer &nbsp; <kbd>A</kbd> show or hide the answer &nbsp; <kbd>Y</kbd> right &nbsp; <kbd>N</kbd> wrong &nbsp; <kbd>U</kbd> undo &nbsp; <kbd>M</kbd> mute or unmute</p></details>
+  <details id="keys"><summary>Keyboard shortcuts</summary><p><kbd>1</kbd> to <kbd>6</kbd> pick red, gold, silver, blue, green, white &nbsp; <kbd>Backspace</kbd> put the last star back &nbsp; <kbd>T</kbd> start or pause the timer &nbsp; <kbd>A</kbd> show or hide the answer &nbsp; <kbd>Y</kbd> right &nbsp; <kbd>N</kbd> wrong &nbsp; <kbd>U</kbd> undo &nbsp; <kbd>M</kbd> mute or unmute &nbsp; <kbd>F</kbd> full screen</p></details>
 </main>
 </div>
 
@@ -255,7 +261,7 @@ const QUESTIONS = [
   { n: 43, trio: ['red', 'silver', 'white'], order: 2, theme: "Movies", q: "Which Taiwanese director made Life of Pi and Brokeback Mountain?", a: "Ang Lee" },
   { n: 44, trio: ['red', 'white', 'white'], order: 2, theme: "Science & Medicine", q: "What is the longest nerve in the human body?", a: "Sciatic nerve" },
   { n: 45, trio: ['white', 'white', 'white'], order: 1, theme: "Animals", q: "What is the largest living reptile?", a: "Saltwater crocodile" },
-  { n: 46, trio: ['red', 'blue', 'blue'], order: 1, theme: "Math & Mixed Bag", q: "How many minutes are in a day?", a: "1,440" },
+  { n: 46, trio: ['red', 'blue', 'blue'], order: 1, theme: "Harry Potter", q: "Which gift comes with an unsigned note on Harry's first Christmas at Hogwarts?", a: "The Invisibility Cloak" },
   { n: 47, trio: ['green', 'white', 'white'], order: 2, theme: "Science & Medicine", q: "Which metal gets its chemical symbol from the name 'wolfram'?", a: "Tungsten (W)" },
   { n: 48, trio: ['red', 'gold', 'green'], order: 1, theme: "History & People", q: "Who was the first shogun of the Tokugawa shogunate?", a: "Tokugawa Ieyasu" },
   { n: 49, trio: ['red', 'blue', 'white'], order: 3, theme: "Sports", q: "What is the shortest running race at the Summer Olympics?", a: "100 meters" },
@@ -279,7 +285,7 @@ const QUESTIONS = [
   { n: 67, trio: ['red', 'green', 'green'], order: 1, theme: "History & People", q: "Who was the youngest person to become US president?", a: "Theodore Roosevelt" },
   { n: 68, trio: ['silver', 'blue', 'white'], order: 1, theme: "USA", q: "Which US state has the most active volcanoes?", a: "Alaska" },
   // 69 onwards: added later
-  { n: 69, trio: ['silver', 'silver', 'blue'], order: 2, theme: "Math & Mixed Bag", q: "What is the only number with its letters in alphabetical order?", a: "Forty" },
+  { n: 69, trio: ['silver', 'silver', 'blue'], order: 2, theme: "Harry Potter", q: "What does Dumbledore say he sees in the Mirror of Erised?", a: "Himself holding a pair of thick wool socks" },
   { n: 70, trio: ['red', 'gold', 'white'], order: 3, theme: "History & People", q: "Who painted the ceiling of the Sistine Chapel?", a: "Michelangelo" },
   { n: 71, trio: ['gold', 'green', 'white'], order: 2, theme: "Animals", q: "What is a group of crows called?", a: "A murder" },
   { n: 72, trio: ['green', 'green', 'green'], order: 2, theme: "Movies", q: "Which movie features the line 'Here's looking at you, kid'?", a: "Casablanca" },
@@ -289,7 +295,7 @@ const QUESTIONS = [
   { n: 76, trio: ['green', 'green', 'white'], order: 1, theme: "World Geography", q: "Which country has the most islands in the world?", a: "Sweden" },
   { n: 77, trio: ['blue', 'green', 'white'], order: 3, theme: "USA", q: "Which US state borders exactly one other state?", a: "Maine" },
   { n: 78, trio: ['red', 'silver', 'silver'], order: 3, theme: "Sports", q: "Which city hosted the first modern Olympics, in 1896?", a: "Athens" },
-  { n: 79, trio: ['gold', 'silver', 'silver'], order: 3, theme: "Math & Mixed Bag", q: "How many sides does a dodecagon have?", a: "12" },
+  { n: 79, trio: ['gold', 'silver', 'silver'], order: 3, theme: "Harry Potter", q: "Which animal is Hermione's Patronus?", a: "An otter" },
   { n: 80, trio: ['gold', 'green', 'green'], order: 3, theme: "Movies", q: "What was the first feature-length movie animated entirely by computer?", a: "Toy Story" },
   { n: 81, trio: ['gold', 'green', 'green'], order: 1, theme: "History & People", q: "Name a Roman city buried by Mount Vesuvius in 79 AD.", a: "Pompeii, Herculaneum, Stabiae or Oplontis" },
   { n: 82, trio: ['red', 'gold', 'blue'], order: 1, theme: "Marvel", q: "What do the Avengers eat together after the Battle of New York?", a: "Shawarma" },
@@ -299,7 +305,7 @@ const QUESTIONS = [
   { n: 86, trio: ['silver', 'blue', 'green'], order: 2, theme: "Sports", q: "What color jersey does the overall leader of the Tour de France wear?", a: "Yellow" },
   { n: 87, trio: ['red', 'red', 'silver'], order: 1, theme: "World Geography", q: "What is the smallest country in the world by area?", a: "Vatican City" },
   { n: 88, trio: ['gold', 'silver', 'silver'], order: 1, theme: "Animals", q: "How many hearts does an octopus have?", a: "Three" },
-  { n: 89, trio: ['green', 'green', 'green'], order: 1, theme: "Math & Mixed Bag", q: "How many people must be in a room for a 50% chance of a shared birthday?", a: "23" },
+  { n: 89, trio: ['green', 'green', 'green'], order: 1, theme: "Harry Potter", q: "How many staircases does Hogwarts have?", a: "142" },
   { n: 90, trio: ['red', 'red', 'gold'], order: 1, theme: "History & People", q: "Who was the first woman to win a Nobel Prize?", a: "Marie Curie" },
   { n: 91, trio: ['red', 'blue', 'green'], order: 2, theme: "Science & Medicine", q: "Which planet in our solar system has the shortest day?", a: "Jupiter" },
   { n: 92, trio: ['silver', 'silver', 'green'], order: 1, theme: "Marvel", q: "Which artist created Spider-Man with Stan Lee?", a: "Steve Ditko" },
@@ -309,7 +315,7 @@ const QUESTIONS = [
   { n: 96, trio: ['silver', 'blue', 'green'], order: 1, theme: "World Geography", q: "What is the only sea in the world with no coastline?", a: "The Sargasso Sea" },
   { n: 97, trio: ['red', 'gold', 'green'], order: 2, theme: "Sports", q: "In bowling, what do you call three strikes in a row?", a: "A turkey" },
   { n: 98, trio: ['gold', 'gold', 'silver'], order: 3, theme: "Animals", q: "What is the largest species of cat in the Americas?", a: "Jaguar" },
-  { n: 99, trio: ['gold', 'blue', 'green'], order: 3, theme: "Math & Mixed Bag", q: "How many faces does an icosahedron have?", a: "20" },
+  { n: 99, trio: ['gold', 'blue', 'green'], order: 3, theme: "Harry Potter", q: "Which winged horses can only be seen by people who have seen death?", a: "Thestrals" },
   { n: 100, trio: ['red', 'gold', 'white'], order: 2, theme: "Marvel", q: "What color was the Hulk in his first comic book?", a: "Gray" },
   { n: 101, trio: ['red', 'blue', 'green'], order: 3, theme: "Animals", q: "What is the only mammal covered in scales?", a: "Pangolin" },
   { n: 102, trio: ['red', 'silver', 'green'], order: 2, theme: "USA", q: "Which city was the US capital when George Washington became president?", a: "New York City" },
@@ -322,15 +328,15 @@ const QUESTIONS = [
   { n: 109, trio: ['red', 'blue', 'green'], order: 1, theme: "Marvel", q: "Which Marvel character starred in a 1986 movie backed by George Lucas?", a: "Howard the Duck" },
   { n: 110, trio: ['blue', 'white', 'white'], order: 3, theme: "USA", q: "Which US state shortened its official name in 2020?", a: "Rhode Island (dropped 'and Providence Plantations')" },
   { n: 111, trio: ['silver', 'silver', 'silver'], order: 3, theme: "Animals", q: "What is the only venomous primate?", a: "Slow loris" },
-  { n: 112, trio: ['red', 'gold', 'gold'], order: 2, theme: "Math & Mixed Bag", q: "What do you get if you add up every whole number from 1 to 100?", a: "5,050" },
+  { n: 112, trio: ['red', 'gold', 'gold'], order: 2, theme: "Harry Potter", q: "What is the name of Hagrid's giant spider?", a: "Aragog" },
   { n: 113, trio: ['silver', 'blue', 'green'], order: 3, theme: "Science & Medicine", q: "What do you call the boundary around a black hole that nothing can escape?", a: "The event horizon" },
   { n: 114, trio: ['silver', 'green', 'green'], order: 2, theme: "Cities & Capitals", q: "Which capital city was called Nur-Sultan from 2019 to 2022?", a: "Astana, Kazakhstan" },
   { n: 115, trio: ['gold', 'green', 'green'], order: 2, theme: "Sports", q: "Which Romanian gymnast scored a perfect 10 at the 1976 Olympics?", a: "Nadia Comaneci" },
-  { n: 116, trio: ['red', 'red', 'red'], order: 1, theme: "World Geography", q: "Which country has the most time zones, counting overseas territories?", a: "France" },
+  { n: 116, trio: ['red', 'red', 'red'], order: 1, theme: "World Geography", q: "Which African country has more ancient pyramids than Egypt?", a: "Sudan" },
   { n: 117, trio: ['red', 'red', 'gold'], order: 3, theme: "Movies", q: "In Citizen Kane, what is Rosebud?", a: "A sled" },
   { n: 118, trio: ['green', 'green', 'white'], order: 2, theme: "History & People", q: "Which pharaoh's tomb did Howard Carter discover in 1922?", a: "Tutankhamun" },
   { n: 119, trio: ['red', 'blue', 'white'], order: 2, theme: "USA", q: "Which US city was originally called Terminus?", a: "Atlanta" },
-  { n: 120, trio: ['blue', 'blue', 'blue'], order: 2, theme: "Math & Mixed Bag", q: "How many keys does a standard piano have?", a: "88" },
+  { n: 120, trio: ['blue', 'blue', 'blue'], order: 2, theme: "Harry Potter", q: "Whose feathers are inside both Harry's and Voldemort's wands?", a: "Fawkes, Dumbledore's phoenix" },
   { n: 121, trio: ['gold', 'gold', 'green'], order: 2, theme: "History & People", q: "Which scientist was offered the presidency of Israel in 1952?", a: "Albert Einstein" },
   { n: 122, trio: ['red', 'green', 'green'], order: 2, theme: "Science & Medicine", q: "Which blood type is the universal donor for red blood cells?", a: "O negative" },
   { n: 123, trio: ['white', 'white', 'white'], order: 3, theme: "Movies", q: "Which movie was mistakenly announced as Best Picture at the 2017 Oscars?", a: "La La Land (Moonlight won)" },
@@ -338,7 +344,7 @@ const QUESTIONS = [
   { n: 125, trio: ['blue', 'blue', 'green'], order: 2, theme: "World Geography", q: "What is the deepest ocean trench in the world?", a: "The Mariana Trench" },
   { n: 126, trio: ['silver', 'silver', 'blue'], order: 3, theme: "Animals", q: "What is the only kind of mammal that can truly fly?", a: "Bats" },
   { n: 127, trio: ['red', 'red', 'green'], order: 3, theme: "Marvel", q: "What is the name of Captain Marvel's cat in the movies?", a: "Goose" },
-  { n: 128, trio: ['red', 'red', 'blue'], order: 3, theme: "Math & Mixed Bag", q: "What is the volume of a pizza with radius z and thickness a?", a: "pi × z × z × a" },
+  { n: 128, trio: ['red', 'red', 'blue'], order: 3, theme: "Harry Potter", q: "How many Horcruxes did Voldemort make, counting Harry?", a: "Seven" },
   { n: 129, trio: ['red', 'red', 'gold'], order: 2, theme: "Sports", q: "Which Grand Slam tennis tournament is played on grass?", a: "Wimbledon" },
   { n: 130, trio: ['red', 'silver', 'blue'], order: 2, theme: "History & People", q: "In what year did the Titanic sink?", a: "1912" },
   { n: 131, trio: ['green', 'green', 'white'], order: 3, theme: "Movies", q: "What was used as the blood in Psycho's shower scene?", a: "Chocolate syrup" },
@@ -350,7 +356,7 @@ const QUESTIONS = [
   { n: 137, trio: ['gold', 'gold', 'silver'], order: 2, theme: "Marvel", q: "Which actor has played both Captain America and the Human Torch?", a: "Chris Evans" },
   { n: 138, trio: ['gold', 'silver', 'silver'], order: 2, theme: "Sports", q: "Which boxer was born Cassius Clay?", a: "Muhammad Ali" },
   { n: 139, trio: ['blue', 'green', 'green'], order: 1, theme: "USA", q: "What was the first US national park?", a: "Yellowstone" },
-  { n: 140, trio: ['red', 'white', 'white'], order: 1, theme: "Math & Mixed Bag", q: "How many times a day do a clock's hour and minute hands overlap?", a: "22" },
+  { n: 140, trio: ['red', 'white', 'white'], order: 1, theme: "Harry Potter", q: "What make and model is the Weasleys' flying car?", a: "Ford Anglia" },
   { n: 141, trio: ['gold', 'blue', 'green'], order: 1, theme: "History & People", q: "Who was the first human in space?", a: "Yuri Gagarin" },
   { n: 142, trio: ['red', 'red', 'white'], order: 2, theme: "Cities & Capitals", q: "Which modern city was once called Constantinople?", a: "Istanbul" },
   { n: 143, trio: ['red', 'red', 'white'], order: 3, theme: "World Geography", q: "What is the largest hot desert in the world?", a: "The Sahara" },
@@ -361,7 +367,7 @@ const QUESTIONS = [
   { n: 148, trio: ['red', 'gold', 'white'], order: 1, theme: "Sports", q: "In golf, what is the term for two under par on a hole?", a: "Eagle" },
   { n: 149, trio: ['gold', 'gold', 'gold'], order: 3, theme: "Marvel", q: "Which metal coats Wolverine's skeleton?", a: "Adamantium" },
   { n: 150, trio: ['silver', 'blue', 'blue'], order: 2, theme: "USA", q: "Which US state has a town named Truth or Consequences?", a: "New Mexico" },
-  { n: 151, trio: ['red', 'silver', 'green'], order: 3, theme: "Math & Mixed Bag", q: "What do the letters in 'scuba' stand for?", a: "Self-contained underwater breathing apparatus" },
+  { n: 151, trio: ['red', 'silver', 'green'], order: 3, theme: "Harry Potter", q: "Which Hogwarts house was Moaning Myrtle in?", a: "Ravenclaw" },
   { n: 152, trio: ['gold', 'blue', 'blue'], order: 1, theme: "Animals", q: "What shape is wombat poop?", a: "Cube" },
   { n: 153, trio: ['gold', 'blue', 'green'], order: 2, theme: "World Geography", q: "Which country borders both the Caspian Sea and the Persian Gulf?", a: "Iran" },
   { n: 154, trio: ['blue', 'white', 'white'], order: 2, theme: "Movies", q: "Who was the first woman to win the Best Director Oscar?", a: "Kathryn Bigelow" },
@@ -369,7 +375,7 @@ const QUESTIONS = [
   { n: 156, trio: ['red', 'silver', 'white'], order: 3, theme: "Science & Medicine", q: "What is the hardest substance in the human body?", a: "Tooth enamel" },
   { n: 157, trio: ['gold', 'gold', 'white'], order: 3, theme: "Sports", q: "In cricket, what is it called when a batter is out for zero?", a: "A duck" },
   { n: 158, trio: ['gold', 'gold', 'blue'], order: 3, theme: "History & People", q: "Which island lost the shortest war in history, in 1896?", a: "Zanzibar (it lasted 38 to 45 minutes)" },
-  { n: 159, trio: ['blue', 'blue', 'green'], order: 1, theme: "Math & Mixed Bag", q: "In the Fibonacci sequence, which number comes after 21 and 34?", a: "55" },
+  { n: 159, trio: ['blue', 'blue', 'green'], order: 1, theme: "Harry Potter", q: "What is Lord Voldemort's full birth name?", a: "Tom Marvolo Riddle" },
   { n: 160, trio: ['blue', 'green', 'green'], order: 3, theme: "Marvel", q: "What is the name of Thanos's home world?", a: "Titan" },
   { n: 161, trio: ['silver', 'silver', 'white'], order: 3, theme: "USA", q: "Which state ties with Tennessee for the most neighbors, with eight?", a: "Missouri" },
   { n: 162, trio: ['silver', 'blue', 'blue'], order: 1, theme: "World Geography", q: "Which is the only African country with Spanish as an official language?", a: "Equatorial Guinea" },
@@ -497,6 +503,12 @@ const act = {
   clear: () => setHand([]),
   trio: k => { const t = k.split(' '); if (!canPick(t)) return; setHand(t); $('stage').scrollIntoView({ block: 'nearest' }); },
   mute: () => { UI.sound = !UI.sound; drawMute(); save(); say(UI.sound ? 'Sound on' : 'Muted'); },
+  full: () => {
+    if ($('full').hidden) return;
+    const d = document, h = d.documentElement;
+    const p = isFull() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (h.requestFullscreen || h.webkitRequestFullscreen).call(h);
+    p?.catch?.(() => say('This browser blocked full screen'));
+  },
   timer: () => { if (!current() || UI.keep) return; T.run ? pauseTimer() : startTimer(); drawStage(); },
   retime: () => { resetTimer(); drawStage(); },
   answer: () => { if (!current()) return; UI.ans = !UI.ans; drawStage(); },
@@ -537,6 +549,14 @@ function ask(title, body, yes, action) {
 /* ---------- DRAWING ---------- */
 function drawMute() {
   $('mute').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="${UI.sound ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}"/></svg>${UI.sound ? 'Mute' : 'Unmute'}`;
+}
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function drawFull() { // iPhones have no full screen for web pages, so the button stays hidden there
+  const label = isFull() ? 'Exit full screen' : 'Full screen';
+  $('full').hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  $('full').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${isFull() ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg><span>${label}</span>`;
+  $('full').title = label;
+  document.documentElement.classList.toggle('full', isFull());
 }
 function drawSide() {
   const team = S.teams[S.turn], h = S.hand, n = current();
@@ -633,7 +653,7 @@ function start(hot) {
   let d = hot?.S ? hot : null;
   try { d ||= JSON.parse(localStorage.getItem(STORE)); } catch {}
   if (d?.S?.teams?.length) { S = { ...S, ...d.S }; EDITS = d.EDITS || {}; UI = { ...UI, ...d.UI }; }
-  $('find').value = UI.find; $('fstat').value = UI.stat; $('fkind').value = UI.kind; $('listans').checked = UI.listAns; drawMute();
+  $('find').value = UI.find; $('fstat').value = UI.stat; $('fkind').value = UI.kind; $('listans').checked = UI.listAns; drawMute(); drawFull();
   draw();
 }
 
@@ -673,8 +693,9 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), i = '123456'.indexOf(k);
   if (i >= 0 && k.length === 1) act.pick(COLOURS[i]);
   else if (k === 'backspace') { if (S.hand.length) act.drop(S.hand.length - 1); }
-  else ({ t: act.timer, a: act.answer, y: act.right, n: act.wrong, u: act.undo, m: act.mute })[k]?.();
+  else ({ t: act.timer, a: act.answer, y: act.right, n: act.wrong, u: act.undo, m: act.mute, f: act.full })[k]?.();
 });
+for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, drawFull);
 
 const hot = window.claude?.hot;
 hot?.snapshot?.(pack);
