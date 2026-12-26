@@ -430,29 +430,38 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const say = msg => { $('say').textContent = msg; };
 
 /* ---------- TIMER ---------- */
-const T = { left: CONFIG.seconds * 1000, end: 0, run: 0, up: false, beeped: 0 };
+const T = { left: CONFIG.seconds * 1000, end: 0, run: 0, up: false, ticked: 0 };
 let audio = null;
-function beep(freq, len) {
+function wake() { // starting audio can take a moment, so do it before the timer needs it
+  try { if (!audio) { audio = new AudioContext(); audio.createOscillator(); } audio.resume(); } catch {}
+}
+function beep(freq, len, wait = 0, type = 'sine', vol = .22) {
   if (!UI.sound || !audio) return;
   try {
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.frequency.value = freq; g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + wait;
+    o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
   } catch {}
 }
-function resetTimer() { clearInterval(T.run); Object.assign(T, { left: CONFIG.seconds * 1000, run: 0, up: false, beeped: 0 }); }
+function tick(n, wait) { // tick on odd seconds, tock on even ones, plus a beep for 3, 2, 1
+  T.ticked = n; beep(n % 2 ? 1650 : 1100, .07, wait, 'triangle', .5);
+  if (n <= 3) beep(660, .12, wait);
+}
+function resetTimer() { clearInterval(T.run); Object.assign(T, { left: CONFIG.seconds * 1000, run: 0, up: false, ticked: 0 }); }
 function pauseTimer() { if (T.run) { clearInterval(T.run); T.run = 0; T.left = Math.max(0, T.end - Date.now()); } }
 function startTimer() {
   if (T.up) resetTimer();
-  try { audio ||= new AudioContext(); audio.resume(); } catch {}
+  wake();
   T.end = Date.now() + T.left;
-  T.run = setInterval(() => {
+  const step = () => {
     T.left = Math.max(0, T.end - Date.now());
-    const s = Math.ceil(T.left / 1000);
-    if (s <= 3 && s > 0 && T.beeped !== s) { T.beeped = s; beep(660, .12); }
+    const s = Math.ceil(T.left / 1000), next = T.left - (s - 1) * 1000; // ms until the number changes
+    if (s && T.ticked !== s && T.ticked !== s - 1) tick(s, 0);
+    else if (s > 1 && next < 170 && T.ticked === s) tick(s - 1, next / 1000); // set early, so the beat stays even
     if (!T.left) { clearInterval(T.run); T.run = 0; T.up = true; beep(220, .9); say("Time's up"); drawStage(); }
     else drawClock();
-  }, 80);
+  };
+  T.run = setInterval(step, 80); step();
 }
 function drawClock() {
   const box = $('clock'); if (!box) return;
@@ -639,7 +648,8 @@ function drawTurns() {
 function draw() {
   stale = false;
   const focus = document.activeElement?.id;
-  drawSide(); drawStage(); drawTeams(); drawBoard(); drawRows(); drawTurns();
+  drawSide(); drawStage(); drawTeams();
+  ({ board: drawBoard, list: drawRows, turns: drawTurns })[UI.tab](); // only the open tab: 168 rows are slow to redraw
   $('undo').disabled = !UNDO.length;
   for (const v of ['board', 'list', 'turns']) { $(v).hidden = UI.tab !== v; $('tab-' + v).setAttribute('aria-selected', UI.tab === v); }
   if (focus && !document.activeElement?.id) $(focus)?.focus({ preventScroll: true });
@@ -661,6 +671,7 @@ function start(hot) {
 // Renaming a team and then pressing a button fires "change" mid-press. Redrawing then would
 // remove the button and lose the click, so a rename made during a press waits for its end.
 document.addEventListener('pointerdown', () => { pressing = true; });
+for (const type of ['pointerup', 'keyup']) document.addEventListener(type, () => setTimeout(wake, 150), { once: true });
 for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => setTimeout(() => { pressing = false; if (stale) draw(); }, 60));
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
