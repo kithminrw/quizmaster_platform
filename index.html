@@ -109,7 +109,7 @@ label.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-w
 #clock strong{font-size:clamp(44px,8.4cqi,76px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 #clock.hot #ring{stroke:var(--red)}#clock.hot strong{color:var(--redtext)}
 #clock.up strong{font-size:clamp(22px,3.6cqi,32px);text-align:center;width:min-content}
-.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ticks{display:grid}.ticks .tick{min-height:26px}
 .acts button{min-height:52px;padding:10px 20px;font-size:17px;font-weight:800}
 .acts .go{background:var(--gold);border-color:var(--gold);color:#231a00}.acts .yes{background:var(--go);border-color:var(--go);color:#fff}.acts .no{background:var(--red);border-color:var(--red);color:#fff}
 .judge{display:flex;gap:10px;margin-left:auto}
@@ -119,7 +119,7 @@ label.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-w
 .swap{display:flex;flex-wrap:wrap;gap:8px}.swap button{display:flex;align-items:center;gap:8px}
 .big{font-size:clamp(28px,5.4cqi,48px)}
 @container(max-width:800px){#full{padding-inline:12px}#full span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@container(max-width:560px){.qa{grid-template-columns:minmax(0,1fr)}#clock{width:112px;justify-self:start}#clock:not(.up) strong{font-size:46px}#top h1{flex-basis:100%}#top{gap:4px 8px}#top button{padding-inline:11px}#mute:has(+[hidden]),#full{margin-right:auto}.judge{flex-basis:100%;margin:0}.judge button{flex:1}.acts>.go,.acts>#answer{flex:1 1 auto}.lv{grid-template-columns:minmax(0,1fr);gap:10px}.lv div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-top:10px}.lv h3{margin:0}.lv p{grid-column:2}#stage .meta a{margin-left:0}}
+@container(max-width:560px){.ticks{display:flex;flex-wrap:wrap;column-gap:10px}.ticks .tick{min-height:44px}.qa{grid-template-columns:minmax(0,1fr)}#clock{width:112px;justify-self:start}#clock:not(.up) strong{font-size:46px}#top h1{flex-basis:100%}#top{gap:4px 8px}#top button{padding-inline:11px}#mute:has(+[hidden]),#full{margin-right:auto}.judge{flex-basis:100%;margin:0}.judge button{flex:1}.acts>.go,.acts>#answer{flex:1 1 auto}.lv{grid-template-columns:minmax(0,1fr);gap:10px}.lv div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-top:10px}.lv h3{margin:0}.lv p{grid-column:2}#stage .meta a{margin-left:0}}
 /* full screen: use the whole width and larger text, to read from across a room */
 .full #main{max-width:none}.full #stage{min-height:52vh}
 .full .qa h2,.full .big{font-size:clamp(28px,5cqi,88px)}.full .ans{font-size:clamp(21px,3.2cqi,56px)}
@@ -252,7 +252,7 @@ const QUESTIONS = [
   { n: 1, trio: ['red', 'gold', 'blue'], order: 3, theme: "Harry Potter", q: "Which animal does Mad-Eye Moody turn Draco Malfoy into?", a: "A ferret" },
   { n: 2, trio: ['silver', 'blue', 'white'], order: 3, theme: "Sports", q: "Who has won the most Olympic gold medals?", a: "Michael Phelps" },
   { n: 3, trio: ['gold', 'silver', 'green'], order: 1, theme: "Animals", q: "What are the only two kinds of mammals that lay eggs?", a: "Platypuses and echidnas" },
-  { n: 4, trio: ['blue', 'blue', 'white'], order: 3, theme: "Marvel", q: "Which action star is the voice of Groot?", a: "Vin Diesel" },
+  { n: 4, trio: ['blue', 'blue', 'white'], order: 3, theme: "Marvel", q: "Which pop star appears as Thanos's brother at the end of Eternals?", a: "Harry Styles" },
   { n: 5, trio: ['gold', 'blue', 'blue'], order: 2, theme: "Movies", q: "Who directed Pulp Fiction and Kill Bill?", a: "Quentin Tarantino" },
   { n: 6, trio: ['silver', 'green', 'white'], order: 3, theme: "Sports", q: "Which Hollywood star won Mr. Olympia seven times?", a: "Arnold Schwarzenegger" },
   { n: 7, trio: ['gold', 'gold', 'green'], order: 1, theme: "World Geography", q: "What is the fourth largest island in the world?", a: "Madagascar" },
@@ -278,7 +278,7 @@ const QUESTIONS = [
   { n: 27, trio: ['gold', 'silver', 'white'], order: 1, theme: "History & People", q: "Which vice president was sworn in as president aboard Air Force One?", a: "Lyndon B. Johnson" },
   { n: 28, trio: ['red', 'gold', 'silver'], order: 3, theme: "Cities & Capitals", q: "Name three capital cities that start with 'K'.", a: "Kabul, Kampala, Kathmandu, Khartoum, Kigali, Kingston, Kingstown, Kinshasa, Kuala Lumpur, Kuwait City, Kyiv" },
   { n: 29, trio: ['gold', 'silver', 'green'], order: 3, theme: "World Geography", q: "How many countries lie on the equator, counting territorial waters?", a: "13" },
-  { n: 30, trio: ['silver', 'silver', 'silver'], order: 1, theme: "Marvel", q: "What is the name of Black Panther's genius little sister?", a: "Shuri" },
+  { n: 30, trio: ['silver', 'silver', 'silver'], order: 1, theme: "Marvel", q: "What does Ned drop when he finds out Peter Parker is Spider-Man?", a: "A Lego Death Star" },
   { n: 31, trio: ['blue', 'blue', 'blue'], order: 3, theme: "Animals", q: "What giant Amazon freshwater fish breathes air?", a: "Arapaima" },
   { n: 32, trio: ['gold', 'silver', 'blue'], order: 3, theme: "Movies", q: "What was the first movie not in English to win the Best Picture Oscar?", a: "Parasite" },
   { n: 33, trio: ['blue', 'blue', 'blue'], order: 1, theme: "Science & Medicine", q: "Which fundamental force is carried by W and Z bosons?", a: "The weak force" },
@@ -302,21 +302,21 @@ const QUESTIONS = [
   { n: 51, trio: ['red', 'silver', 'silver'], order: 2, theme: "Marvel", q: "Who is the Scarlet Witch's twin brother?", a: "Quicksilver (Pietro Maximoff)" },
   { n: 52, trio: ['gold', 'silver', 'white'], order: 2, theme: "Animals", q: "What is the only bird that can fly backward?", a: "Hummingbird" },
   { n: 53, trio: ['gold', 'gold', 'silver'], order: 1, theme: "World Geography", q: "What is the highest mountain in the US?", a: "Denali" },
-  { n: 54, trio: ['silver', 'green', 'white'], order: 1, theme: "Harry Potter", q: "What attacks Harry and Ron when they crash the flying car at Hogwarts?", a: "The Whomping Willow" },
+  { n: 54, trio: ['silver', 'green', 'white'], order: 1, theme: "Harry Potter", q: "Which Hogwarts creatures are invisible unless you have seen someone die?", a: "Thestrals" },
   { n: 55, trio: ['red', 'red', 'green'], order: 2, theme: "Movies", q: "Which US president was a movie star first?", a: "Ronald Reagan" },
   { n: 56, trio: ['silver', 'silver', 'blue'], order: 1, theme: "Marvel", q: "What did Loki turn into to trick young Thor before stabbing him?", a: "A snake" },
   { n: 57, trio: ['gold', 'silver', 'blue'], order: 2, theme: "World Geography", q: "What is the largest landlocked country in the world by area?", a: "Kazakhstan" },
   { n: 58, trio: ['gold', 'green', 'white'], order: 1, theme: "Cities & Capitals", q: "Which capital on the Danube was formed when several cities merged in 1873?", a: "Budapest" },
-  { n: 59, trio: ['green', 'green', 'green'], order: 3, theme: "Science & Medicine", q: "On which planet are the sunsets blue?", a: "Mars" },
+  { n: 59, trio: ['green', 'green', 'green'], order: 3, theme: "Science & Medicine", q: "Which metal is safe to hold but melts in your hand?", a: "Gallium" },
   { n: 60, trio: ['gold', 'gold', 'gold'], order: 1, theme: "History & People", q: "Which 14th-century Moroccan explorer traveled across Africa and Asia?", a: "Ibn Battuta" },
   { n: 61, trio: ['red', 'silver', 'white'], order: 1, theme: "Animals", q: "What Madagascar primate digs out grubs with a long, thin middle finger?", a: "Aye-aye" },
   { n: 62, trio: ['gold', 'green', 'white'], order: 3, theme: "Movies", q: "Who directed The Godfather?", a: "Francis Ford Coppola" },
   { n: 63, trio: ['red', 'gold', 'silver'], order: 1, theme: "Sports", q: "In which Olympic combat sport does one perfect throw win instantly?", a: "Judo" },
   { n: 64, trio: ['silver', 'green', 'green'], order: 3, theme: "World Geography", q: "What sea lies between Italy and Croatia?", a: "The Adriatic Sea" },
-  { n: 65, trio: ['red', 'gold', 'blue'], order: 2, theme: "Science & Medicine", q: "Where did Alan Shepard hit two golf balls in 1971?", a: "On the Moon" },
+  { n: 65, trio: ['red', 'gold', 'blue'], order: 2, theme: "Science & Medicine", q: "Which popular fruit is famous for being very slightly radioactive?", a: "Banana" },
   { n: 66, trio: ['silver', 'white', 'white'], order: 1, theme: "Marvel", q: "What does Rocket trick Star-Lord into stealing during their prison break?", a: "A prisoner's artificial leg" },
   { n: 67, trio: ['red', 'green', 'green'], order: 1, theme: "History & People", q: "Who was the youngest person to become US president?", a: "Theodore Roosevelt" },
-  { n: 68, trio: ['silver', 'blue', 'white'], order: 1, theme: "Marvel", q: "What job did Doctor Strange have before he learned magic?", a: "Brain surgeon" },
+  { n: 68, trio: ['silver', 'blue', 'white'], order: 1, theme: "Marvel", q: "Which animal turns out to be another version of Loki in the Loki series?", a: "An alligator" },
   // 69 onwards: added later
   { n: 69, trio: ['silver', 'silver', 'blue'], order: 2, theme: "Harry Potter", q: "What does Dumbledore say he sees in the Mirror of Erised?", a: "Himself holding a pair of thick wool socks" },
   { n: 70, trio: ['red', 'gold', 'white'], order: 3, theme: "History & People", q: "Who painted the ceiling of the Sistine Chapel?", a: "Michelangelo" },
@@ -326,7 +326,7 @@ const QUESTIONS = [
   { n: 74, trio: ['red', 'silver', 'blue'], order: 3, theme: "Marvel", q: "What is the name of Star-Lord's ship in Guardians of the Galaxy?", a: "The Milano" },
   { n: 75, trio: ['red', 'red', 'white'], order: 1, theme: "Science & Medicine", q: "Which organ can grow back after part of it is removed?", a: "The liver" },
   { n: 76, trio: ['green', 'green', 'white'], order: 1, theme: "World Geography", q: "Which country has the most islands in the world?", a: "Sweden" },
-  { n: 77, trio: ['blue', 'green', 'white'], order: 3, theme: "Harry Potter", q: "Which potion turns Harry and Ron into Crabbe and Goyle?", a: "Polyjuice Potion" },
+  { n: 77, trio: ['blue', 'green', 'white'], order: 3, theme: "Harry Potter", q: "What is the name of Fred and George's joke shop?", a: "Weasleys' Wizard Wheezes" },
   { n: 78, trio: ['red', 'silver', 'silver'], order: 3, theme: "Sports", q: "Which city hosted the first modern Olympics, in 1896?", a: "Athens" },
   { n: 79, trio: ['gold', 'silver', 'silver'], order: 3, theme: "Harry Potter", q: "Which animal is Hermione's Patronus?", a: "An otter" },
   { n: 80, trio: ['gold', 'green', 'green'], order: 3, theme: "Movies", q: "What was the first feature-length movie animated entirely by computer?", a: "Toy Story" },
@@ -334,7 +334,7 @@ const QUESTIONS = [
   { n: 82, trio: ['red', 'gold', 'blue'], order: 1, theme: "Marvel", q: "What do the Avengers eat together after the Battle of New York?", a: "Shawarma" },
   { n: 83, trio: ['gold', 'gold', 'blue'], order: 2, theme: "Science & Medicine", q: "Which kitchen appliance was invented after a snack melted in an engineer's pocket?", a: "The microwave oven" },
   { n: 84, trio: ['red', 'gold', 'gold'], order: 1, theme: "Cities & Capitals", q: "Which country has three capital cities?", a: "South Africa (Pretoria, Cape Town and Bloemfontein)" },
-  { n: 85, trio: ['gold', 'gold', 'white'], order: 2, theme: "Harry Potter", q: "What does Harry use to destroy Tom Riddle's diary?", a: "A basilisk fang" },
+  { n: 85, trio: ['gold', 'gold', 'white'], order: 2, theme: "Harry Potter", q: "What animals decorate the plates on Professor Umbridge's office walls?", a: "Kittens" },
   { n: 86, trio: ['silver', 'blue', 'green'], order: 2, theme: "Sports", q: "What color jersey does the overall leader of the Tour de France wear?", a: "Yellow" },
   { n: 87, trio: ['red', 'red', 'silver'], order: 1, theme: "World Geography", q: "What is the smallest country in the world by area?", a: "Vatican City" },
   { n: 88, trio: ['gold', 'silver', 'silver'], order: 1, theme: "Animals", q: "How many hearts does an octopus have?", a: "Three" },
@@ -351,7 +351,7 @@ const QUESTIONS = [
   { n: 99, trio: ['gold', 'blue', 'green'], order: 3, theme: "Harry Potter", q: "What does the Weasley family clock show instead of the time?", a: "Where each family member is" },
   { n: 100, trio: ['red', 'gold', 'white'], order: 2, theme: "Marvel", q: "Which animal does Thor keep calling Rocket Raccoon?", a: "A rabbit" },
   { n: 101, trio: ['red', 'blue', 'green'], order: 3, theme: "Animals", q: "What is the only mammal covered in scales?", a: "Pangolin" },
-  { n: 102, trio: ['red', 'silver', 'green'], order: 2, theme: "Marvel", q: "Which planet does Thanos come from?", a: "Titan" },
+  { n: 102, trio: ['red', 'silver', 'green'], order: 2, theme: "Marvel", q: "Which Jurassic Park star plays the Grandmaster in Thor: Ragnarok?", a: "Jeff Goldblum" },
   { n: 103, trio: ['white', 'white', 'white'], order: 2, theme: "Cities & Capitals", q: "Which two capital cities face each other across the Congo River?", a: "Kinshasa and Brazzaville" },
   { n: 104, trio: ['gold', 'gold', 'gold'], order: 2, theme: "World Geography", q: "Which Pacific island nation lies in all four hemispheres?", a: "Kiribati" },
   { n: 105, trio: ['red', 'red', 'silver'], order: 3, theme: "Science & Medicine", q: "Which part of the eye has no blood vessels and gets oxygen from the air?", a: "The cornea" },
@@ -381,7 +381,7 @@ const QUESTIONS = [
   { n: 129, trio: ['red', 'red', 'gold'], order: 2, theme: "Sports", q: "Which Grand Slam tennis tournament is played on grass?", a: "Wimbledon" },
   { n: 130, trio: ['red', 'silver', 'blue'], order: 2, theme: "History & People", q: "In what year did the Titanic sink?", a: "1912" },
   { n: 131, trio: ['green', 'green', 'white'], order: 3, theme: "Movies", q: "Which actor turned down playing Neo in The Matrix to make Wild Wild West?", a: "Will Smith" },
-  { n: 132, trio: ['gold', 'white', 'white'], order: 3, theme: "Marvel", q: "What is the name of Tony Stark's computer butler, later used to create Vision?", a: "J.A.R.V.I.S." },
+  { n: 132, trio: ['gold', 'white', 'white'], order: 3, theme: "Marvel", q: "Which Infinity Stone was hidden inside Loki's scepter?", a: "The Mind Stone" },
   { n: 133, trio: ['silver', 'white', 'white'], order: 3, theme: "Cities & Capitals", q: "Which city is home to the Christ the Redeemer statue?", a: "Rio de Janeiro" },
   { n: 134, trio: ['red', 'red', 'green'], order: 1, theme: "Science & Medicine", q: "What is the most common gas in Earth's atmosphere?", a: "Nitrogen" },
   { n: 135, trio: ['red', 'green', 'white'], order: 1, theme: "World Geography", q: "Which two countries share the world's longest border?", a: "The United States and Canada" },
@@ -399,13 +399,13 @@ const QUESTIONS = [
   { n: 147, trio: ['gold', 'blue', 'white'], order: 2, theme: "Marvel", q: "Which two words get Captain America safely out of the elevator in Avengers: Endgame?", a: "Hail Hydra" },
   { n: 148, trio: ['red', 'gold', 'white'], order: 1, theme: "Sports", q: "In golf, what is the term for two under par on a hole?", a: "Eagle" },
   { n: 149, trio: ['gold', 'gold', 'gold'], order: 3, theme: "Marvel", q: "Who does Yondu proudly say he is as he floats down from the sky?", a: "Mary Poppins" },
-  { n: 150, trio: ['silver', 'blue', 'blue'], order: 2, theme: "Harry Potter", q: "What is the name of Hagrid's three-headed dog?", a: "Fluffy" },
+  { n: 150, trio: ['silver', 'blue', 'blue'], order: 2, theme: "Harry Potter", q: "What does Hagrid name his baby dragon?", a: "Norbert" },
   { n: 151, trio: ['red', 'silver', 'green'], order: 3, theme: "Harry Potter", q: "Which Hogwarts house was Moaning Myrtle in?", a: "Ravenclaw" },
   { n: 152, trio: ['gold', 'blue', 'blue'], order: 1, theme: "Animals", q: "What shape is wombat poop?", a: "Cube" },
   { n: 153, trio: ['gold', 'blue', 'green'], order: 2, theme: "World Geography", q: "Which country borders both the Caspian Sea and the Persian Gulf?", a: "Iran" },
   { n: 154, trio: ['blue', 'white', 'white'], order: 2, theme: "Movies", q: "Who was the first woman to win the Best Director Oscar?", a: "Kathryn Bigelow" },
   { n: 155, trio: ['green', 'white', 'white'], order: 3, theme: "Cities & Capitals", q: "What is the capital of Myanmar?", a: "Naypyidaw" },
-  { n: 156, trio: ['red', 'silver', 'white'], order: 3, theme: "Science & Medicine", q: "Babies have around 300 of these, but adults only 206. What are they?", a: "Bones" },
+  { n: 156, trio: ['red', 'silver', 'white'], order: 3, theme: "Science & Medicine", q: "Which common painkiller traces back to willow bark?", a: "Aspirin" },
   { n: 157, trio: ['gold', 'gold', 'white'], order: 3, theme: "Sports", q: "In cricket, what is it called when a batter is out for zero?", a: "A duck" },
   { n: 158, trio: ['gold', 'gold', 'blue'], order: 3, theme: "History & People", q: "Which island lost the shortest war in history, in 1896?", a: "Zanzibar (it lasted 38 to 45 minutes)" },
   { n: 159, trio: ['blue', 'blue', 'green'], order: 1, theme: "Harry Potter", q: "What is the name of Dumbledore's brother, who runs the Hog's Head pub?", a: "Aberforth" },
@@ -445,7 +445,7 @@ const newTeam = i => ({ id: 't' + Date.now().toString(36) + i, name: 'Team ' + (
 const freshGame = teams => ({ teams, turn: 0, hand: [], used: {}, log: [], winner: null, over: false });
 let S = freshGame(Array.from({ length: CONFIG.startTeams }, (_, i) => newTeam(i)));
 let EDITS = {};
-let UI = { ans: false, keep: false, tab: 'board', find: '', stat: '', kind: '', listAns: false, always: false, sound: true, fix: false, edit: null, draft: null, cat: '', catAns: false };
+let UI = { ans: false, keep: false, tab: 'board', find: '', stat: '', kind: '', listAns: false, always: false, reveal: false, sound: true, fix: false, edit: null, draft: null, cat: '', catAns: false };
 let UNDO = [];
 let pressing = false, stale = false; // pointer is down; a redraw is waiting for it to lift
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -490,7 +490,7 @@ function tick(n, wait) { // tick on odd seconds, tock on even ones, plus a beep 
 function resetTimer() { clearInterval(T.run); Object.assign(T, { left: CONFIG.seconds * 1000, run: 0, up: false, ticked: 0 }); }
 function pauseTimer() { if (T.run) { clearInterval(T.run); T.run = 0; T.left = Math.max(0, T.end - Date.now()); } }
 function startTimer() {
-  if (T.up) resetTimer();
+  if (T.up) { resetTimer(); if (UI.reveal) UI.ans = false; } // a second go starts with the answer hidden
   wake();
   T.end = Date.now() + T.left;
   const step = () => {
@@ -498,7 +498,7 @@ function startTimer() {
     const s = Math.ceil(T.left / 1000), next = T.left - (s - 1) * 1000; // ms until the number changes
     if (s && T.ticked !== s && T.ticked !== s - 1) tick(s, 0);
     else if (s > 1 && next < 170 && T.ticked === s) tick(s - 1, next / 1000); // set early, so the beat stays even
-    if (!T.left) { clearInterval(T.run); T.run = 0; T.up = true; beep(220, .9); say("Time's up"); drawStage(); }
+    if (!T.left) { clearInterval(T.run); T.run = 0; T.up = true; beep(220, .9); if (UI.reveal) UI.ans = true; say("Time's up" + (UI.reveal ? '. Answer: ' + text(current()).a : '')); drawStage(); }
     else drawClock();
   };
   T.run = setInterval(step, 80); step();
@@ -653,7 +653,7 @@ function drawStage() {
       <div class="qa"><div><h2>${esc(q.q)}</h2>${show ? `<p class="ans">${esc(q.a)}</p>` : ''}</div><div id="clock"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle id="ring" cx="50" cy="50" r="44"/></svg><strong role="timer"></strong></div></div>` +
       (UI.keep
         ? `<h3 style="font-size:22px">Which star does ${esc(team.name)} keep?</h3><div class="keep">${[...new Set(sortTrio(h))].map(c => `<button id="keep-${c}" data-act="keep" data-v="${c}">${star(c)}<span>${cap(c)}<small>${team.stars[c] ? 'Already has ' + team.stars[c] : 'New colour'}</small></span></button>`).join('')}<button id="kback" data-act="back">Go back</button></div>`
-        : `<div class="acts"><button class="go" id="timer" data-act="timer">${T.run ? 'Pause' : T.up ? 'Restart timer' : T.left < CONFIG.seconds * 1000 ? 'Resume' : `Start ${CONFIG.seconds} seconds`}</button>${!T.run && !T.up && T.left < CONFIG.seconds * 1000 ? '<button id="retime" data-act="retime">Reset</button>' : ''}${UI.always ? '' : `<button id="answer" data-act="answer">${UI.ans ? 'Hide answer' : 'Show answer'}</button>`}<label class="tick"><input type="checkbox" id="always" ${UI.always ? 'checked' : ''}>Always show</label><span class="judge"><button class="yes" id="right" data-act="right">Right</button><button class="no" id="wrong" data-act="wrong">Wrong</button></span></div>`);
+        : `<div class="acts"><button class="go" id="timer" data-act="timer">${T.run ? 'Pause' : T.up ? 'Restart timer' : T.left < CONFIG.seconds * 1000 ? 'Resume' : `Start ${CONFIG.seconds} seconds`}</button>${!T.run && !T.up && T.left < CONFIG.seconds * 1000 ? '<button id="retime" data-act="retime">Reset</button>' : ''}${UI.always ? '' : `<button id="answer" data-act="answer">${UI.ans ? 'Hide answer' : 'Show answer'}</button>`}<div class="ticks"><label class="tick"><input type="checkbox" id="always" ${UI.always ? 'checked' : ''}>Always show</label>${UI.always ? '' : `<label class="tick"><input type="checkbox" id="reveal" ${UI.reveal ? 'checked' : ''}>Show when time's up</label>`}</div><span class="judge"><button class="yes" id="right" data-act="right">Right</button><button class="no" id="wrong" data-act="wrong">Wrong</button></span></div>`);
     drawClock();
   }
   if (focus && !document.activeElement?.id) $(focus)?.focus();
@@ -750,6 +750,7 @@ document.addEventListener('change', e => {
   if (t.id === 'catans') { UI.catAns = t.checked; drawCats(); $('catans').focus(); }
   if (t.id === 'listans') { UI.listAns = t.checked; drawRows(); }
   if (t.id === 'always') { UI.always = t.checked; drawStage(); }
+  if (t.id === 'reveal') { UI.reveal = t.checked; if (T.up && UI.reveal) UI.ans = true; drawStage(); }
   if (t.dataset.players) {
     const team = S.teams[+t.dataset.players], names = t.value.split(',').map(x => x.trim().slice(0, 20)).filter(Boolean).slice(0, 8);
     if (names.join() !== (team.players || []).join()) change(() => { S.teams[+t.dataset.players].players = names; }, pressing); else t.value = names.join(', ');
