@@ -18,6 +18,7 @@ A push to `main` updates the live page: `.github/workflows/pages.yml` publishes 
 - A game started from a downloaded copy does not carry over to the live page.
 - **Categories** (or the C key) slides in a panel with every category, how many questions it has left and what they are. Answers stay hidden until you tick **Show answers**.
 - Each team shows its players: the first name is the leader, drawn as Santa, and the rest are elves. Change them in **Edit teams**, or for every new visitor in `CONFIG.players`.
+- Light snow drifts over the page. `CONFIG.snow` sets how many flakes; 0 turns it off. It stays off for anyone whose device asks for less motion.
 - Star counts, timer length and the slide deck link are in `CONFIG`, and the questions are in `QUESTIONS`, both in the last `<script>`.
 - The timer ticks every second, beeps for the last 3 and buzzes at zero. **Mute** (or the M key) turns all sound off.
 - **Full screen** (or the F key) fills the screen with larger text for a TV or projector; Esc leaves it. iPhones do not allow it for web pages, so the button is hidden there.

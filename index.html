@@ -206,6 +206,16 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding
 </main>
 </div>
 
+<style>
+/* slow, faint snow over everything; it never takes a click */
+#snow{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+#snow i{position:absolute;top:-12px;--c:light-dark(#7fa6c4,#fff);background:radial-gradient(closest-side,var(--c) 45%,transparent);animation:snow linear infinite}
+@keyframes snow{50%{transform:translate3d(var(--x),50vh,0)}to{transform:translate3d(0,calc(100vh + 20px),0)}}
+@media(max-width:640px){#snow i:nth-child(n+13){display:none}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}}
+</style>
+<div id="snow" aria-hidden="true"></div>
+
 <dialog id="dlg" aria-labelledby="dlgt"></dialog>
 
 <style>
@@ -229,6 +239,7 @@ const CONFIG = {
   seconds: 15,
   startTeams: 2,
   maxTeams: 8,
+  snow: 30, // snowflakes on screen; 0 turns the snow off
   // Players in Team 1, Team 2 and so on. The first name is the leader, drawn as Santa; the others are elves.
   players: [['Sandali', 'Vidura', 'Vinuri', 'Sanduni'], ['Rukshani', 'Binura', 'Dananja', 'Yumantha']],
   // Question n is slide "qn_NN" (slide number n + 4) in the Google Slides deck, up to question "slides".
@@ -347,7 +358,7 @@ const QUESTIONS = [
   { n: 106, trio: ['blue', 'white', 'white'], order: 1, theme: "Sports", q: "Which NBA player scored 100 points in a single game in 1962?", a: "Wilt Chamberlain" },
   { n: 107, trio: ['red', 'red', 'silver'], order: 2, theme: "History & People", q: "Which 1919 treaty formally ended World War I with Germany?", a: "The Treaty of Versailles" },
   { n: 108, trio: ['red', 'gold', 'gold'], order: 3, theme: "Movies", q: "Which slow animal was recorded for the raptors' bark in Jurassic Park?", a: "Tortoise" },
-  { n: 109, trio: ['red', 'blue', 'green'], order: 1, theme: "Marvel", q: "How does Drax think he makes himself invisible?", a: "By standing very still" },
+  { n: 109, trio: ['red', 'blue', 'green'], order: 1, theme: "Marvel", q: "What does the Thing from the Fantastic Four shout before a fight?", a: "It's clobberin' time!" },
   { n: 110, trio: ['blue', 'white', 'white'], order: 3, theme: "USA", q: "Which US state shortened its official name in 2020?", a: "Rhode Island (dropped 'and Providence Plantations')" },
   { n: 111, trio: ['silver', 'silver', 'silver'], order: 3, theme: "Animals", q: "What is the only venomous primate?", a: "Slow loris" },
   { n: 112, trio: ['red', 'gold', 'gold'], order: 2, theme: "Harry Potter", q: "What does Harry shove down Ron's throat to save him from poison?", a: "A bezoar" },
@@ -365,7 +376,7 @@ const QUESTIONS = [
   { n: 124, trio: ['blue', 'blue', 'white'], order: 2, theme: "Cities & Capitals", q: "Which capital city's full name is the longest place name in the world?", a: "Bangkok" },
   { n: 125, trio: ['blue', 'blue', 'green'], order: 2, theme: "World Geography", q: "What is the deepest ocean trench in the world?", a: "The Mariana Trench" },
   { n: 126, trio: ['silver', 'silver', 'blue'], order: 3, theme: "Animals", q: "What is the only kind of mammal that can truly fly?", a: "Bats" },
-  { n: 127, trio: ['red', 'red', 'green'], order: 3, theme: "Marvel", q: "Which toy train grows to giant size and smashes through a house in Ant-Man?", a: "Thomas the Tank Engine" },
+  { n: 127, trio: ['red', 'red', 'green'], order: 3, theme: "Marvel", q: "How did Nick Fury really lose his eye?", a: "Goose the alien cat scratched it" },
   { n: 128, trio: ['red', 'red', 'blue'], order: 3, theme: "Harry Potter", q: "What words appear on the Snitch that Dumbledore leaves Harry?", a: "I open at the close" },
   { n: 129, trio: ['red', 'red', 'gold'], order: 2, theme: "Sports", q: "Which Grand Slam tennis tournament is played on grass?", a: "Wimbledon" },
   { n: 130, trio: ['red', 'silver', 'blue'], order: 2, theme: "History & People", q: "In what year did the Titanic sink?", a: "1912" },
@@ -387,7 +398,7 @@ const QUESTIONS = [
   { n: 146, trio: ['silver', 'silver', 'green'], order: 3, theme: "Movies", q: "What is the name of the hotel in The Shining?", a: "The Overlook Hotel" },
   { n: 147, trio: ['gold', 'blue', 'white'], order: 2, theme: "Marvel", q: "Which two words get Captain America safely out of the elevator in Avengers: Endgame?", a: "Hail Hydra" },
   { n: 148, trio: ['red', 'gold', 'white'], order: 1, theme: "Sports", q: "In golf, what is the term for two under par on a hole?", a: "Eagle" },
-  { n: 149, trio: ['gold', 'gold', 'gold'], order: 3, theme: "Marvel", q: "Which movie reference does Captain America proudly understand in The Avengers?", a: "The Wizard of Oz (flying monkeys)" },
+  { n: 149, trio: ['gold', 'gold', 'gold'], order: 3, theme: "Marvel", q: "What does Thor do with his mug after trying coffee for the first time?", a: "Smashes it and shouts 'Another!'" },
   { n: 150, trio: ['silver', 'blue', 'blue'], order: 2, theme: "USA", q: "Which US state has a town named Truth or Consequences?", a: "New Mexico" },
   { n: 151, trio: ['red', 'silver', 'green'], order: 3, theme: "Harry Potter", q: "Which Hogwarts house was Moaning Myrtle in?", a: "Ravenclaw" },
   { n: 152, trio: ['gold', 'blue', 'blue'], order: 1, theme: "Animals", q: "What shape is wombat poop?", a: "Cube" },
@@ -599,6 +610,13 @@ function drawFull() { // iPhones have no full screen for web pages, so the butto
   $('full').title = label;
   document.documentElement.classList.toggle('full', isFull());
 }
+function drawSnow() { // each flake starts part way down, so the screen is never empty or crowded
+  const r = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
+  $('snow').innerHTML = Array.from({ length: CONFIG.snow }, (_, i) => {
+    const size = r(5, 11), time = r(45, 75);
+    return `<i style="left:${((i + Math.random()) * 100 / CONFIG.snow).toFixed(2)}%;width:${size}px;height:${size}px;opacity:${r(.35, .65)};--x:${r(-40, 40)}px;animation-duration:${time}s;animation-delay:-${r(0, 75)}s"></i>`;
+  }).sort(() => Math.random() - .5).join('');
+}
 function drawSide() {
   const team = S.teams[S.turn], h = S.hand, n = current();
   $('who').textContent = h.length === 3 ? `${team.name}'s stars` : `${team.name}, pick ${3 - h.length || ''} star${h.length === 2 ? '' : 's'}`;
@@ -704,7 +722,7 @@ function start(hot) {
   let d = hot?.S ? hot : null;
   try { d ||= JSON.parse(localStorage.getItem(STORE)); } catch {}
   if (d?.S?.teams?.length) { S = { ...S, ...d.S }; S.teams.forEach((t, i) => { t.players ??= [...(CONFIG.players[i] || [])]; }); EDITS = d.EDITS || {}; UI = { ...UI, ...d.UI }; }
-  $('find').value = UI.find; $('fstat').value = UI.stat; $('fkind').value = UI.kind; $('listans').checked = UI.listAns; drawMute(); drawFull();
+  $('find').value = UI.find; $('fstat').value = UI.stat; $('fkind').value = UI.kind; $('listans').checked = UI.listAns; drawMute(); drawFull(); drawSnow();
   draw();
 }
 
